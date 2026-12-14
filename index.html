@@ -1,0 +1,3036 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>CreatorStudio Pro | Organiza, Edita y Crece en Redes</title>
+    <!-- Manifiesto PWA dinámico se inyecta por JS -->
+    <link id="pwa-manifest-link" rel="manifest" href="">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- JSZip para exportar e importar carpetas en un solo archivo .ZIP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: {
+                            950: '#09090b',
+                            900: '#111115',
+                            850: '#16161c',
+                            800: '#1c1c24',
+                            700: '#272732',
+                            600: '#3f3f50'
+                        },
+                        brand: {
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            pink: '#ec4899',
+                            cyan: '#06b6d4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #111115; }
+        ::-webkit-scrollbar-thumb { background: #272732; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f50; }
+        .glass-panel {
+            background: rgba(17, 17, 21, 0.85);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #a78bfa 0%, #f472b6 50%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        @keyframes pulse-record {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.65; }
+        }
+        .recording-dot { animation: pulse-record 1.1s infinite ease-in-out; }
+        input[type="range"] {
+            accent-color: #8b5cf6;
+        }
+    </style>
+</head>
+<body class="bg-dark-950 text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-500 selection:text-white overflow-x-hidden">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ========================================================= -->
+    <!-- BARRA SUPERIOR DE NAVEGACIÓN                              -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-zinc-800/80 px-4 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo y Botón Volver -->
+            <div class="flex items-center gap-3">
+                <button id="btn-back-dashboard" onclick="app.showDashboard()" class="hidden p-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-200 transition flex items-center gap-1.5 text-xs sm:text-sm font-medium border border-zinc-700/60">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Mis Carpetas</span>
+                </button>
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="app.showDashboard()">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 via-brand-pink to-brand-cyan flex items-center justify-center shadow-lg shadow-brand-500/25">
+                        <i data-lucide="clapperboard" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-none">Creator<span class="gradient-text">Studio</span></h1>
+                            <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-brand-500/20 text-brand-400 border border-brand-500/30">PRO</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">Carpetas · Edición · Crecimiento</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controles Globales: Almacenamiento, Instalar PWA, Restaurar ZIP y Nuevo Proyecto -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-dark-900 border border-zinc-800 text-xs text-zinc-400" title="Espacio usado localmente en IndexedDB">
+                    <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-brand-cyan"></i>
+                    <span>Local: <strong id="storage-usage" class="text-zinc-200">0.0 MB</strong></span>
+                </div>
+
+                <!-- Botón Instalar App (PWA) -->
+                <button id="btn-install-pwa" onclick="app.promptInstallPWA()" class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 border border-zinc-700/80 text-zinc-200 text-xs font-medium transition flex items-center gap-1.5" title="Instalar en pantalla de inicio">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-brand-cyan"></i>
+                    <span class="hidden md:inline">Instalar App</span>
+                </button>
+
+                <!-- Botón Importar / Restaurar Carpeta .ZIP -->
+                <label class="cursor-pointer px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 border border-zinc-700/80 text-zinc-200 text-xs font-medium transition flex items-center gap-1.5" title="Importar respaldo .ZIP">
+                    <i data-lucide="folder-input" class="w-4 h-4 text-amber-400"></i>
+                    <span class="hidden sm:inline">Importar .ZIP</span>
+                    <input type="file" accept=".zip" class="hidden" onchange="app.importProjectZip(event)">
+                </label>
+
+                <!-- Botón Nuevo Proyecto -->
+                <button onclick="app.openNewProjectModal()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-pink hover:opacity-95 active:scale-95 transition font-semibold text-xs sm:text-sm text-white shadow-lg shadow-brand-600/25 flex items-center gap-1.5">
+                    <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                    <span>Nuevo Proyecto</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- CONTENEDOR PRINCIPAL                                      -->
+    <!-- ========================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- ===================================================== -->
+        <!-- VISTA 1: DASHBOARD DE CARPETAS DE PROYECTOS           -->
+        <!-- ===================================================== -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- Hero Banner -->
+            <div class="rounded-2xl bg-gradient-to-r from-dark-850 via-dark-850 to-brand-600/15 border border-zinc-800 p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+                <div class="space-y-1.5 max-w-2xl">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-cyan/10 border border-brand-cyan/25 text-brand-cyan text-xs font-semibold">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>Estudio Todo-en-Uno para Creadores</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-white">Organiza tus ideas, graba clips y exporta videos virales</h2>
+                    <p class="text-sm text-zinc-400">Cada carpeta guarda tus fotos, videos, portada, música, voz en off y guion. Edita con transiciones y exporta en 1 solo archivo.</p>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs text-zinc-300 bg-dark-900/90 p-3 rounded-xl border border-zinc-800 shrink-0 w-full lg:w-auto">
+                    <div class="flex flex-col items-center text-center p-1.5">
+                        <span class="w-6 h-6 rounded-full bg-brand-600/30 text-brand-400 flex items-center justify-center font-bold mb-1">1</span>
+                        <span class="font-medium">Crea Carpeta</span>
+                    </div>
+                    <div class="flex flex-col items-center text-center p-1.5 border-x border-zinc-800">
+                        <span class="w-6 h-6 rounded-full bg-pink-600/30 text-pink-400 flex items-center justify-center font-bold mb-1">2</span>
+                        <span class="font-medium">Edita y Narra</span>
+                    </div>
+                    <div class="flex flex-col items-center text-center p-1.5">
+                        <span class="w-6 h-6 rounded-full bg-cyan-600/30 text-brand-cyan flex items-center justify-center font-bold mb-1">3</span>
+                        <span class="font-medium">Exporta 1 Video</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros por Red Social -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    <button onclick="app.setFilter('ALL')" data-filter="ALL" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-dark-950 transition">Todos</button>
+                    <button onclick="app.setFilter('TikTok')" data-filter="TikTok" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-dark-800 text-zinc-300 hover:bg-dark-700 transition">TikTok</button>
+                    <button onclick="app.setFilter('Instagram Reels')" data-filter="Instagram Reels" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-dark-800 text-zinc-300 hover:bg-dark-700 transition">Instagram Reels</button>
+                    <button onclick="app.setFilter('YouTube Shorts')" data-filter="YouTube Shorts" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-dark-800 text-zinc-300 hover:bg-dark-700 transition">YouTube Shorts</button>
+                </div>
+                <div class="text-xs text-zinc-400">
+                    <span id="projects-count" class="font-bold text-zinc-200">0</span> carpetas guardadas
+                </div>
+            </div>
+
+            <!-- Grid de Carpetas -->
+            <div id="projects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VISTA 2: ESPACIO DE TRABAJO DEL PROYECTO (STUDIO PRO) -->
+        <!-- ===================================================== -->
+        <section id="view-project" class="hidden space-y-6">
+            
+            <!-- Cabecera del Proyecto y Botones de Exportación -->
+            <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="proj-platform-select" onchange="app.updateProjectMeta()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30 focus:outline-none">
+                            <option value="TikTok">TikTok</option>
+                            <option value="Instagram Reels">Instagram Reels</option>
+                            <option value="YouTube Shorts">YouTube Shorts</option>
+                        </select>
+                        <select id="proj-status-select" onchange="app.updateProjectMeta()" class="bg-dark-800 border border-zinc-700 text-xs rounded-lg px-2.5 py-1 text-zinc-200 focus:outline-none focus:border-brand-500">
+                            <option value="Grabando">🔴 Grabando</option>
+                            <option value="Editando">✂️ Editando</option>
+                            <option value="Listo">✅ Listo</option>
+                            <option value="Publicado">🚀 Publicado</option>
+                        </select>
+                        <span id="proj-stats-badge" class="text-xs text-zinc-400 ml-1">0 archivos · 0.0 MB</span>
+                    </div>
+                    <input id="proj-title-input" type="text" onchange="app.updateProjectMeta()" class="text-xl sm:text-2xl font-extrabold bg-transparent border-b border-transparent hover:border-zinc-700 focus:border-brand-500 focus:outline-none text-white w-full max-w-xl py-0.5" placeholder="Nombre de tu carpeta...">
+                </div>
+
+                <!-- Acciones de Exportación en 1 Archivo -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="app.exportProjectZip()" class="px-3.5 py-2.5 rounded-xl bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center gap-2" title="Descarga toda la carpeta respaldada en un único .ZIP">
+                        <i data-lucide="archive" class="w-4 h-4 text-amber-400"></i>
+                        <span>Respaldo (.ZIP)</span>
+                    </button>
+                    <button onclick="app.renderSingleVideo()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 via-brand-pink to-brand-cyan hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-brand-600/25 transition flex items-center gap-2">
+                        <i data-lucide="film" class="w-4 h-4"></i>
+                        <span>Exportar 1 Video Final</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid Principal de Trabajo: Izquierda (7 cols) | Derecha Estudio (5 cols) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- ================================================= -->
+                <!-- COLUMNA IZQUIERDA (7 cols): Pestañas de Producción -->
+                <!-- ================================================= -->
+                <div class="lg:col-span-7 space-y-5">
+                    
+                    <!-- Selector de Sub-pestañas para mantener orden y claridad -->
+                    <div class="grid grid-cols-3 gap-2 p-1.5 bg-dark-900 border border-zinc-800 rounded-2xl">
+                        <button onclick="app.switchWorkTab('media')" id="tab-btn-media" class="work-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 text-white shadow transition flex items-center justify-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                            <span>1. Clips y Portada</span>
+                        </button>
+                        <button onclick="app.switchWorkTab('audio')" id="tab-btn-audio" class="work-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium text-zinc-400 hover:text-white transition flex items-center justify-center gap-2">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                            <span>2. Música y Voz</span>
+                        </button>
+                        <button onclick="app.switchWorkTab('growth')" id="tab-btn-growth" class="work-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium text-zinc-400 hover:text-white transition flex items-center justify-center gap-2">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            <span>3. Guion y Viralidad</span>
+                        </button>
+                    </div>
+
+                    <!-- --------------------------------------------- -->
+                    <!-- TAB 3: GUION, GANCHO Y ESTRATEGIA VIRAL       -->
+                    <!-- --------------------------------------------- -->
+                    <div id="work-tab-growth" class="hidden space-y-5">
+                        <!-- Buscador de Tendencias Virales por Nicho / Trabajo -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+                                    <span>Buscador de Tendencias Virales para tu Trabajo</span>
+                                </h3>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/30">Cualquier Nicho</span>
+                            </div>
+
+                            <p class="text-xs text-zinc-400">Escribe de qué trata tu trabajo o tema (ej. <em>barbería, repostería, arquitectura, celulares, fitness</em>) y descubre ideas virales listas para grabar.</p>
+
+                            <div class="flex gap-2">
+                                <input type="text" id="trend-niche-input" onkeydown="if(event.key==='Enter') app.searchTrendingIdeas()" placeholder="Escribe tu trabajo o tema (ej: carpintería, uñas, autos)..." class="flex-1 bg-dark-800 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-400">
+                                <button onclick="app.searchTrendingIdeas()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-brand-pink hover:opacity-95 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    <span>Buscar Ideas</span>
+                                </button>
+                            </div>
+
+                            <!-- Resultados de Tendencias e Ideas Virales -->
+                            <div id="trending-ideas-results" class="space-y-2.5"></div>
+
+                            <!-- Accesos directos a tendencias reales en plataformas -->
+                            <div id="trending-external-links" class="hidden pt-2 border-t border-zinc-800 flex flex-wrap items-center gap-2 text-[11px]">
+                                <span class="text-zinc-400">Explorar referencias reales en:</span>
+                                <a id="link-trend-tiktok" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-zinc-200 transition">TikTok Viral ↗</a>
+                                <a id="link-trend-youtube" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-zinc-200 transition">YouTube Shorts ↗</a>
+                                <a id="link-trend-google" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-zinc-200 transition">Google Trends ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- Generador de Ganchos (Hooks) -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+                                    <span>Generador de Ganchos (Hooks Virales)</span>
+                                </h3>
+                                <select id="hook-category-select" onchange="app.renderHooksList()" class="bg-dark-800 border border-zinc-700 rounded-xl px-2.5 py-1 text-xs text-zinc-200 focus:outline-none">
+                                    <option value="transformacion">✨ Antes y Después</option>
+                                    <option value="curiosidad">👀 Curiosidad / Errores</option>
+                                    <option value="tutorial">📌 Tutorial Rápido</option>
+                                    <option value="storytelling">🎬 Storytelling / Proceso</option>
+                                </select>
+                            </div>
+                            <div id="hooks-suggestions-list" class="space-y-2"></div>
+                        </div>
+
+                        <!-- Guion y Hashtags -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="file-text" class="w-4 h-4 text-brand-cyan"></i>
+                                    <span>Guion y Descripción para Redes</span>
+                                </h3>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="app.insertSmartHashtags()" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-xs text-brand-cyan transition"># Hashtags</button>
+                                    <button onclick="app.copyScriptToClipboard()" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-xs text-zinc-200 transition">Copiar</button>
+                                </div>
+                            </div>
+                            <textarea id="proj-notes-input" rows="5" oninput="app.updateProjectMeta()" class="w-full bg-dark-850 border border-zinc-700/80 rounded-xl p-3 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-brand-500 resize-y" placeholder="Escribe aquí el guion, llamado a la acción y hashtags de tu proyecto..."></textarea>
+                        </div>
+
+                        <!-- Checklist Pre-Publicación -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="check-square" class="w-4 h-4 text-emerald-400"></i>
+                                    <span>Checklist Pre-Publicación</span>
+                                </h3>
+                                <span id="checklist-progress-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">0/5 listos</span>
+                            </div>
+                            <div id="checklist-container" class="space-y-2"></div>
+                        </div>
+
+                        <!-- Planificador de Publicación y Mejores Horarios -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="calendar-clock" class="w-4 h-4 text-brand-pink"></i>
+                                    <span>Programación y Horario Pico</span>
+                                </h3>
+                                <span id="best-time-badge" class="text-[11px] px-2.5 py-0.5 rounded-lg bg-brand-pink/15 text-brand-pink border border-brand-pink/30 font-medium">Pico: 19:00 - 21:00</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Fecha y Hora Objetivo</label>
+                                    <input type="datetime-local" id="proj-schedule-input" onchange="app.updateProjectMeta()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-3 py-2 text-zinc-200 focus:outline-none focus:border-brand-pink">
+                                </div>
+                                <div class="bg-dark-850 border border-zinc-800 rounded-xl p-2.5 flex flex-col justify-center">
+                                    <span class="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Consejo Algoritmo</span>
+                                    <p id="schedule-tip-text" class="text-[11px] text-zinc-300 mt-0.5">Publica 15 min antes de la hora pico para indexar hashtags.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- --------------------------------------------- -->
+                    <!-- TAB 1: CLIPS MULTIMEDIA Y PORTADA             -->
+                    <!-- --------------------------------------------- -->
+                    <div id="work-tab-media" class="space-y-5">
+                        <!-- Barra de Subida y Cámara -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="film" class="w-4 h-4 text-brand-pink"></i>
+                                    <span>Clips y Fotos de la Carpeta</span>
+                                </h3>
+                                <span class="text-xs text-zinc-400">Duración total: <strong id="total-duration-badge" class="text-white font-mono">0.0s</strong></span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="cursor-pointer flex items-center justify-center gap-2.5 p-3.5 rounded-xl border border-dashed border-zinc-700 hover:border-brand-500 bg-dark-850 hover:bg-dark-800 transition text-xs sm:text-sm font-semibold text-zinc-200">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5 text-brand-400"></i>
+                                    <span>Subir Fotos / Videos</span>
+                                    <input type="file" multiple accept="image/*,video/*" class="hidden" onchange="app.handleFileUpload(event)">
+                                </label>
+                                <button onclick="app.openCameraModal()" class="flex items-center justify-center gap-2.5 p-3.5 rounded-xl bg-gradient-to-r from-brand-600/25 to-brand-pink/25 hover:from-brand-600/35 hover:to-brand-pink/35 border border-brand-500/40 transition text-xs sm:text-sm font-semibold text-white">
+                                    <i data-lucide="camera" class="w-5 h-5 text-brand-pink"></i>
+                                    <span>Abrir Cámara en Vivo</span>
+                                </button>
+                            </div>
+
+                            <div id="media-list-container" class="space-y-2.5 pt-1"></div>
+                        </div>
+
+                        <!-- Selector y Vista de Portada Oficial (Thumbnail) -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="flex items-center gap-4 w-full sm:w-auto">
+                                <div id="thumbnail-preview-box" class="w-16 h-24 rounded-xl bg-dark-800 border border-zinc-700 overflow-hidden flex items-center justify-center shrink-0 relative">
+                                    <i data-lucide="image" class="w-6 h-6 text-zinc-600"></i>
+                                </div>
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <h4 class="font-bold text-sm text-white">Portada Oficial (Thumbnail)</h4>
+                                        <span class="px-1.5 py-0.5 text-[10px] rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">Recomendado</span>
+                                    </div>
+                                    <p class="text-xs text-zinc-400">Marca cualquier foto de tu lista con ★ o sube/captura una portada especial para Reels/Shorts.</p>
+                                    <div class="flex flex-wrap gap-2 pt-1">
+                                        <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-xs text-zinc-200 transition flex items-center gap-1">
+                                            <i data-lucide="upload" class="w-3 h-3"></i>
+                                            <span>Subir portada</span>
+                                            <input type="file" accept="image/*" class="hidden" onchange="app.uploadCustomThumbnail(event)">
+                                        </label>
+                                        <button onclick="app.captureCurrentFrameAsThumbnail()" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-xs text-zinc-200 transition flex items-center gap-1">
+                                            <i data-lucide="aperture" class="w-3 h-3 text-brand-cyan"></i>
+                                            <span>Capturar del estudio</span>
+                                        </button>
+                                        <button id="btn-download-thumb" onclick="app.downloadThumbnail()" class="hidden px-2.5 py-1 rounded-lg bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/40 text-xs text-brand-300 transition flex items-center gap-1">
+                                            <i data-lucide="download" class="w-3 h-3"></i>
+                                            <span>Descargar</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- --------------------------------------------- -->
+                    <!-- TAB 2: PISTA DE MÚSICA Y GRABADORA VOZ EN OFF -->
+                    <!-- --------------------------------------------- -->
+                    <div id="work-tab-audio" class="hidden space-y-5">
+                        <!-- Buscador de Música y Efectos en Línea -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="search" class="w-4 h-4 text-brand-cyan"></i>
+                                    <span>Buscar Música y Efectos en Línea</span>
+                                </h3>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Sin Copyright</span>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <input type="text" id="online-audio-query" onkeydown="if(event.key==='Enter') app.searchOnlineAudio()" placeholder="Ej: lofi, epic, trap, swoosh, pop, chill..." class="flex-1 bg-dark-800 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-cyan">
+                                <button onclick="app.searchOnlineAudio()" id="btn-search-audio" class="px-3.5 py-2 rounded-xl bg-brand-cyan/20 hover:bg-brand-cyan/30 border border-brand-cyan/40 text-brand-cyan text-xs font-semibold transition flex items-center gap-1.5">
+                                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                                    <span>Buscar</span>
+                                </button>
+                            </div>
+
+                            <!-- Categorías rápidas -->
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="app.quickAudioSearch('lofi')" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 text-[11px] text-zinc-300 transition">🎧 Lo-Fi Chill</button>
+                                <button onclick="app.quickAudioSearch('upbeat')" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 text-[11px] text-zinc-300 transition">⚡ Dinámico / Vlog</button>
+                                <button onclick="app.quickAudioSearch('cinematic')" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 text-[11px] text-zinc-300 transition">🎬 Épico / Cine</button>
+                                <button onclick="app.quickAudioSearch('phonk')" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 text-[11px] text-zinc-300 transition">🔥 Phonk / Gym</button>
+                                <button onclick="app.quickAudioSearch('sfx')" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 text-[11px] text-zinc-300 transition">💥 Efectos (SFX)</button>
+                            </div>
+
+                            <div id="online-audio-results" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <!-- Música de Fondo + Recortador de Audio -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="music" class="w-4 h-4 text-brand-pink"></i>
+                                    <span>Música Activa y Recorte de Audio</span>
+                                </h3>
+                                <button id="btn-remove-music" onclick="app.removeAudioTrack('music')" class="hidden text-xs text-red-400 hover:underline">Quitar música</button>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                <label class="cursor-pointer flex-1 flex items-center gap-3 p-3.5 rounded-xl border border-dashed border-zinc-700 hover:border-brand-pink bg-dark-800/60 transition">
+                                    <div class="w-9 h-9 rounded-lg bg-pink-500/15 text-pink-400 flex items-center justify-center shrink-0">
+                                        <i data-lucide="file-audio" class="w-5 h-5"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div id="music-track-name" class="text-xs sm:text-sm font-semibold text-zinc-100 truncate">Subir archivo MP3/WAV o elegir arriba...</div>
+                                        <div class="text-[11px] text-zinc-400">Puedes recortar exactamente qué segundo empieza</div>
+                                    </div>
+                                    <input type="file" accept="audio/*" class="hidden" onchange="app.handleMusicUpload(event)">
+                                </label>
+                            </div>
+
+                            <!-- Panel de Recorte Preciso de Música (Inicio y Fin) -->
+                            <div id="music-trim-panel" class="hidden space-y-3 bg-dark-850 p-3.5 rounded-xl border border-pink-500/30">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-pink-300 flex items-center gap-1.5">
+                                        <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+                                        <span>Recortar Fragmento de Canción</span>
+                                    </span>
+                                    <button onclick="app.previewTrimmedMusic()" id="btn-test-music-trim" class="px-2.5 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 text-[11px] font-semibold flex items-center gap-1 transition">
+                                        <i data-lucide="play" class="w-3 h-3"></i>
+                                        <span>Escuchar corte</span>
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 text-xs">
+                                    <div>
+                                        <label class="block text-[11px] text-zinc-400 mb-1">Empezar en (seg):</label>
+                                        <input type="number" id="music-trim-start" step="0.5" min="0" value="0" onchange="app.updateMusicTrim()" class="w-full bg-dark-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-white font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-zinc-400 mb-1">Terminar en (seg):</label>
+                                        <input type="number" id="music-trim-end" step="0.5" min="1" value="30" onchange="app.updateMusicTrim()" class="w-full bg-dark-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-white font-mono">
+                                    </div>
+                                </div>
+                                <p id="music-total-dur-info" class="text-[11px] text-zinc-400">Duración total de pista: 0.0s</p>
+                            </div>
+
+                            <!-- Control de Volumen Música -->
+                            <div class="space-y-1.5 bg-dark-850 p-3 rounded-xl border border-zinc-800">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-zinc-400 flex items-center gap-1.5"><i data-lucide="volume-2" class="w-3.5 h-3.5 text-pink-400"></i> Volumen de Música</span>
+                                    <span id="music-vol-label" class="font-mono font-bold text-zinc-200">40%</span>
+                                </div>
+                                <input type="range" id="music-vol-slider" min="0" max="100" value="40" oninput="app.updateAudioSettings()" class="w-full cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Grabadora de Voz en Off -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="mic" class="w-4 h-4 text-brand-cyan"></i>
+                                    <span>Narración / Voz en Off</span>
+                                </h3>
+                                <button id="btn-remove-voice" onclick="app.removeAudioTrack('voice')" class="hidden text-xs text-red-400 hover:underline">Borrar narración</button>
+                            </div>
+
+                            <p class="text-xs text-zinc-400">Graba tu voz explicando el proyecto. Al exportar el video, tu voz se mezclará con la música de fondo.</p>
+
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button onclick="app.toggleVoiceRecording()" id="btn-voice-rec" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition shadow-lg shadow-red-600/20">
+                                    <span id="voice-rec-dot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                                    <span id="voice-rec-label">Grabar Voz en Off</span>
+                                </button>
+                                <span id="voice-rec-timer" class="hidden font-mono text-xs px-2.5 py-1 rounded-lg bg-red-500/20 text-red-300 border border-red-500/30">00:00</span>
+                                <span id="voice-track-status" class="text-xs text-zinc-400">Sin narración grabada</span>
+                            </div>
+
+                            <!-- Reproductor rápido de voz y volumen -->
+                            <audio id="voice-preview-player" controls class="hidden w-full h-9 rounded-lg"></audio>
+
+                            <div class="space-y-1.5 bg-dark-850 p-3 rounded-xl border border-zinc-800">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-zinc-400 flex items-center gap-1.5"><i data-lucide="mic-2" class="w-3.5 h-3.5 text-brand-cyan"></i> Volumen de Voz en Off</span>
+                                    <span id="voice-vol-label" class="font-mono font-bold text-zinc-200">100%</span>
+                                </div>
+                                <input type="range" id="voice-vol-slider" min="0" max="100" value="100" oninput="app.updateAudioSettings()" class="w-full cursor-pointer">
+                            </div>
+
+                            <!-- Volumen del Audio Original de los Clips de Video -->
+                            <div class="space-y-1.5 bg-dark-850 p-3 rounded-xl border border-zinc-800">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-zinc-400 flex items-center gap-1.5"><i data-lucide="film" class="w-3.5 h-3.5 text-amber-400"></i> Audio Original de Videos (ASMR / Ambiente)</span>
+                                    <span id="clip-audio-vol-label" class="font-mono font-bold text-zinc-200">0%</span>
+                                </div>
+                                <input type="range" id="clip-audio-vol-slider" min="0" max="100" value="0" oninput="app.updateAudioSettings()" class="w-full cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Subtítulos Automáticos Estilo TikTok / Reels -->
+                        <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                    <i data-lucide="subtitles" class="w-4 h-4 text-amber-400"></i>
+                                    <span>Subtítulos Automáticos Dinámicos</span>
+                                </h3>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-zinc-300">
+                                    <input type="checkbox" id="toggle-auto-captions" onchange="app.toggleAutoCaptions()" class="w-4 h-4 rounded accent-amber-400">
+                                    <span>Activar en video</span>
+                                </label>
+                            </div>
+
+                            <p class="text-xs text-zinc-400">Dicta con tu micrófono o importa tu guion: la app sincronizará subtítulos dinámicos palabra por palabra en toda la duración de tu video.</p>
+
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="app.dictateCaptionsWithMic()" id="btn-dictate-captions" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition">
+                                    <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                                    <span id="dictate-captions-label">Dictar por Voz (IA)</span>
+                                </button>
+                                <button onclick="app.importScriptToCaptions()" class="px-3.5 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-brand-cyan"></i>
+                                    <span>Traer desde Guion</span>
+                                </button>
+                                <button onclick="app.clearAutoCaptions()" class="px-2.5 py-2 rounded-xl bg-dark-800 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 text-xs transition" title="Limpiar subtítulos">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+
+                            <textarea id="auto-captions-input" rows="3" oninput="app.updateAutoCaptionsText()" class="w-full bg-dark-850 border border-zinc-700/80 rounded-xl p-3 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-400 resize-y" placeholder="Escribe o dicta aquí lo que dices en el video para generar subtítulos automáticos sincronizados..."></textarea>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Color Palabra Activa</label>
+                                    <select id="caption-highlight-color" onchange="app.updateAutoCaptionsText()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none">
+                                        <option value="#facc15">Amarillo Viral (Hormozi)</option>
+                                        <option value="#22d3ee">Cyan Neón</option>
+                                        <option value="#f472b6">Rosa TikTok</option>
+                                        <option value="#4ade80">Verde Neón</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Posición Subtítulos</label>
+                                    <select id="caption-position" onchange="app.updateAutoCaptionsText()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none">
+                                        <option value="center">Centro (Alta retención)</option>
+                                        <option value="bottom" selected>Abajo (Sobre descripción)</option>
+                                        <option value="top">Arriba</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- COLUMNA DERECHA (5 cols): ESTUDIO DE VISTA PREVIA  -->
+                <!-- ================================================= -->
+                <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+                    <div class="bg-dark-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                <i data-lucide="sliders" class="w-4 h-4 text-brand-400"></i>
+                                <span>Vista Previa Studio</span>
+                            </h3>
+                            <button id="btn-safe-zones" onclick="app.toggleSafeZones()" class="px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-zinc-700 text-[11px] font-medium text-zinc-300 flex items-center gap-1.5 transition" title="Ver guías de botones TikTok/Reels">
+                                <i data-lucide="smartphone" class="w-3.5 h-3.5 text-brand-cyan"></i>
+                                <span>Zona Segura</span>
+                            </button>
+                        </div>
+
+                        <!-- Lienzo de Reproducción -->
+                        <div class="relative mx-auto bg-black rounded-2xl overflow-hidden border border-zinc-800 shadow-2xl flex items-center justify-center" id="preview-aspect-wrapper" style="aspect-ratio: 9 / 16; max-width: 290px;">
+                            <canvas id="studio-canvas" width="720" height="1280" class="w-full h-full object-contain"></canvas>
+
+                            <!-- Barras de progreso superiores tipo Stories/Reels -->
+                            <div id="preview-progress-bars" class="absolute top-2.5 left-2.5 right-2.5 flex gap-1 z-10"></div>
+
+                            <!-- Guía Visual de Zona Segura TikTok/Reels -->
+                            <div id="safe-zone-overlay" class="hidden absolute inset-0 pointer-events-none z-10 border-2 border-dashed border-brand-cyan/60">
+                                <div class="absolute right-2 bottom-24 w-10 h-44 rounded-xl bg-red-500/20 border border-red-400/50 flex items-center justify-center">
+                                    <span class="text-[9px] text-red-200 font-bold -rotate-90 whitespace-nowrap">Botones Like/Share</span>
+                                </div>
+                                <div class="absolute left-2 right-14 bottom-2 h-20 rounded-xl bg-red-500/20 border border-red-400/50 flex items-center justify-center">
+                                    <span class="text-[9px] text-red-200 font-bold">Zona Descripción / Audio</span>
+                                </div>
+                            </div>
+
+                            <!-- Estado vacío -->
+                            <div id="preview-empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-dark-950/90 text-zinc-500 space-y-2">
+                                <i data-lucide="film" class="w-8 h-8 opacity-50"></i>
+                                <p class="text-xs">Sube fotos o videos para previsualizar tu edición aquí</p>
+                            </div>
+
+                            <!-- Botón Play/Pause Flotante -->
+                            <button onclick="app.togglePreviewPlay()" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-11 h-11 rounded-full bg-white/95 hover:bg-white text-dark-950 flex items-center justify-center shadow-lg transition active:scale-95">
+                                <i id="icon-play-pause" data-lucide="play" class="w-5 h-5 fill-current"></i>
+                            </button>
+                        </div>
+
+                        <!-- Controles de Edición Rápida del Clip Activo y Estilo Global -->
+                        <div class="space-y-3 pt-2 border-t border-zinc-800/80">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <label class="text-zinc-400 font-medium">Texto en Clip <span id="active-clip-label" class="text-brand-400 font-bold">#1</span></label>
+                                    <button onclick="app.applyTextToAllClips()" class="text-[11px] text-brand-cyan hover:underline">Aplicar a todos</button>
+                                </div>
+                                <input type="text" id="edit-overlay-text" oninput="app.updateClipOverlayText()" placeholder="Escribe título o subtítulo para este clip..." class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+                                <!-- Stickers / Emojis Rápidos -->
+                                <div class="flex items-center gap-1 pt-0.5 overflow-x-auto">
+                                    <span class="text-[10px] text-zinc-500 mr-1">Stickers:</span>
+                                    <button onclick="app.appendEmoji('🔥')" class="px-1.5 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-xs">🔥</button>
+                                    <button onclick="app.appendEmoji('✨')" class="px-1.5 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-xs">✨</button>
+                                    <button onclick="app.appendEmoji('😱')" class="px-1.5 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-xs">😱</button>
+                                    <button onclick="app.appendEmoji('👇')" class="px-1.5 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-xs">👇</button>
+                                    <button onclick="app.appendEmoji('✅')" class="px-1.5 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-xs">✅</button>
+                                    <button onclick="app.appendEmoji('🚀')" class="px-1.5 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-xs">🚀</button>
+                                    <button onclick="app.appendEmoji('💡')" class="px-1.5 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-xs">💡</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Posición Texto</label>
+                                    <select id="edit-text-pos" onchange="app.updateEditSettings()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-zinc-200 focus:outline-none">
+                                        <option value="top">Arriba</option>
+                                        <option value="center">Centro</option>
+                                        <option value="bottom" selected>Abajo</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Estilo Caja</label>
+                                    <select id="edit-text-style" onchange="app.updateEditSettings()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-zinc-200 focus:outline-none">
+                                        <option value="dark-pill">Caja Oscura</option>
+                                        <option value="white-pill">Caja Blanca TikTok</option>
+                                        <option value="outline">Sombra Fuerte</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Transición</label>
+                                    <select id="edit-transition" onchange="app.updateEditSettings()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-zinc-200 focus:outline-none">
+                                        <option value="cut">Corte Directo</option>
+                                        <option value="fade" selected>Fundido Suave</option>
+                                        <option value="slide">Deslizar</option>
+                                        <option value="zoom">Zoom Dinámico</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Filtro Color</label>
+                                    <select id="edit-filter" onchange="app.updateEditSettings()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-zinc-200 focus:outline-none">
+                                        <option value="none">Original</option>
+                                        <option value="vibrant">Vibrante (+Color)</option>
+                                        <option value="vintage">Cálido / Vintage</option>
+                                        <option value="bw">Blanco y Negro</option>
+                                        <option value="contrast">Alto Contraste</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] text-zinc-400 mb-1">Formato de Pantalla</label>
+                                <select id="edit-aspect-ratio" onchange="app.updateEditSettings()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none">
+                                    <option value="9:16">9:16 Vertical (TikTok / Reels / Shorts)</option>
+                                    <option value="1:1">1:1 Cuadrado (Instagram Feed)</option>
+                                    <option value="16:9">16:9 Horizontal (YouTube)</option>
+                                </select>
+                            </div>
+
+                            <!-- Marca de Agua / @Usuario Automático -->
+                            <div class="grid grid-cols-3 gap-2 pt-1">
+                                <div class="col-span-2">
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Marca de Agua (@Usuario)</label>
+                                    <input type="text" id="edit-watermark-text" oninput="app.updateEditSettings()" placeholder="@tuusuario" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-brand-cyan">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-zinc-400 mb-1">Esquina</label>
+                                    <select id="edit-watermark-pos" onchange="app.updateEditSettings()" class="w-full bg-dark-850 border border-zinc-700 rounded-xl px-2 py-1.5 text-xs text-zinc-200 focus:outline-none">
+                                        <option value="top-right">Arriba Der.</option>
+                                        <option value="top-left">Arriba Izq.</option>
+                                        <option value="bottom-left">Abajo Izq.</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: CREAR NUEVA CARPETA DE PROYECTO                  -->
+    <!-- ========================================================= -->
+    <div id="modal-new-project" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-dark-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="folder-plus" class="w-5 h-5 text-brand-500"></i>
+                    <span>Nueva Carpeta de Proyecto</span>
+                </h3>
+                <button onclick="app.closeModal('modal-new-project')" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nombre del Proyecto</label>
+                    <input type="text" id="new-proj-title" placeholder="Ej: Remodelación Cuarto, Receta Brownies..." class="w-full bg-dark-800 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Red Social Objetivo</label>
+                        <select id="new-proj-platform" class="w-full bg-dark-800 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-200 focus:outline-none">
+                            <option value="TikTok">TikTok</option>
+                            <option value="Instagram Reels">Instagram Reels</option>
+                            <option value="YouTube Shorts">YouTube Shorts</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Estado Inicial</label>
+                        <select id="new-proj-status" class="w-full bg-dark-800 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-200 focus:outline-none">
+                            <option value="Grabando">Grabando</option>
+                            <option value="Editando">Editando</option>
+                            <option value="Listo">Listo</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button onclick="app.closeModal('modal-new-project')" class="px-4 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-sm text-zinc-300 transition">Cancelar</button>
+                <button onclick="app.createProject()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-sm font-semibold text-white transition">Crear Carpeta</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: CÁMARA EN VIVO (FOTO Y VIDEO)                    -->
+    <!-- ========================================================= -->
+    <div id="modal-camera" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-dark-900 border border-zinc-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col">
+            <div class="p-4 border-b border-zinc-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span id="rec-indicator" class="hidden w-2.5 h-2.5 rounded-full bg-red-500 recording-dot"></span>
+                    <h3 class="font-semibold text-sm text-white">Cámara Rápida del Proyecto</h3>
+                </div>
+                <button onclick="app.closeCameraModal()" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="relative bg-black aspect-[9/16] max-h-[58vh] w-full flex items-center justify-center overflow-hidden">
+                <video id="camera-stream-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                
+                <!-- Teleprompter Flotante para leer el guion mirando al lente -->
+                <div id="camera-teleprompter" class="hidden absolute top-11 left-3 right-3 max-h-28 overflow-y-auto rounded-xl bg-black/70 backdrop-blur-md border border-white/15 p-3 text-center z-10">
+                    <div class="flex items-center justify-between text-[10px] text-brand-cyan font-bold uppercase mb-1">
+                        <span>📜 Teleprompter</span>
+                        <button onclick="app.toggleCameraTeleprompter()" class="text-zinc-400 hover:text-white">Ocultar</button>
+                    </div>
+                    <p id="camera-teleprompter-text" class="text-xs sm:text-sm font-semibold text-white leading-snug"></p>
+                </div>
+
+                <div id="camera-timer" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-red-600/90 text-white font-mono text-xs font-bold z-20">00:00</div>
+                <div id="camera-error-msg" class="hidden p-6 text-center text-sm text-zinc-300 space-y-2">
+                    <i data-lucide="camera-off" class="w-10 h-10 text-zinc-500 mx-auto"></i>
+                    <p class="font-semibold text-white">Cámara bloqueada o no disponible</p>
+                    <p class="text-xs text-zinc-400">Si estás viendo esta app dentro de una vista previa embebida (iframe) o sin permisos, habilita el acceso a cámara en tu navegador o usa "Subir Fotos / Videos".</p>
+                </div>
+            </div>
+
+            <div class="p-4 bg-dark-900 flex flex-wrap items-center justify-center gap-2.5">
+                <button onclick="app.switchCamera()" class="p-3 rounded-full bg-dark-800 hover:bg-dark-700 text-zinc-300 transition" title="Cambiar cámara">
+                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                </button>
+                <button onclick="app.toggleCameraTeleprompter()" class="p-3 rounded-full bg-dark-800 hover:bg-dark-700 text-brand-cyan transition" title="Mostrar/Ocultar Guion Teleprompter">
+                    <i data-lucide="scroll-text" class="w-5 h-5"></i>
+                </button>
+                <button onclick="app.capturePhotoFromCamera()" class="px-4 py-3 rounded-full bg-zinc-100 hover:bg-white text-dark-950 font-semibold text-xs flex items-center gap-2 transition">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                    <span>Tomar Foto</span>
+                </button>
+                <button onclick="app.toggleVideoRecording()" class="px-5 py-3 rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs flex items-center gap-2 transition shadow-lg shadow-red-600/30">
+                    <i data-lucide="circle" class="w-4 h-4 fill-current"></i>
+                    <span id="btn-record-label">Grabar Clip</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: PROGRESO DE EXPORTACIÓN DE VIDEO FINAL           -->
+    <!-- ========================================================= -->
+    <div id="modal-exporting" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-dark-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-brand-500/20 text-brand-400 flex items-center justify-center mx-auto animate-pulse">
+                <i data-lucide="clapperboard" class="w-6 h-6"></i>
+            </div>
+            <div class="space-y-1">
+                <h3 class="text-base font-bold text-white">Exportando 1 Video Final...</h3>
+                <p class="text-xs text-zinc-400">Renderizando clips, velocidades, transiciones, textos y mezclando música + voz en off.</p>
+            </div>
+            <div class="w-full bg-dark-800 rounded-full h-2.5 overflow-hidden">
+                <div id="export-progress-bar" class="bg-gradient-to-r from-brand-500 via-brand-pink to-brand-cyan h-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <div class="text-xs font-mono text-zinc-300" id="export-progress-text">0%</div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: INSTRUCCIONES PWA (INSTALAR EN MÓVIL)            -->
+    <!-- ========================================================= -->
+    <div id="modal-pwa-help" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-dark-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-brand-cyan"></i>
+                    <span>Instalar CreatorStudio Pro en tu Móvil</span>
+                </h3>
+                <button onclick="app.closeModal('modal-pwa-help')" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
+                <div class="p-3 rounded-xl bg-dark-850 border border-zinc-800 space-y-1">
+                    <p class="font-bold text-white">📱 En Android (Chrome):</p>
+                    <p>Toca el menú de los <strong>3 puntos (⋮)</strong> arriba a la derecha y selecciona <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-dark-850 border border-zinc-800 space-y-1">
+                    <p class="font-bold text-white">🍎 En iPhone / iPad (Safari):</p>
+                    <p>Toca el botón <strong>Compartir (□↑)</strong> en la barra inferior y selecciona <strong>"Agregar a inicio"</strong>.</p>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button onclick="app.closeModal('modal-pwa-help')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * CREATOR STUDIO PRO - MOTOR COMPLETO (INDEXEDDB, PWA, CANVAS, WEB AUDIO, ZIP)
+         * ============================================================================
+         */
+
+        // --- 1. CONFIGURACIÓN DINÁMICA DE MANIFIESTO PWA ---
+        (function setupDynamicPWA() {
+            try {
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c3aed"/><stop offset="50%" stop-color="#ec4899"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="512" height="512" rx="110" fill="url(#g)"/><path d="M160 150h192a24 24 0 0 1 24 24v164a24 24 0 0 1-24 24H160a24 24 0 0 1-24-24V174a24 24 0 0 1 24-24zm64 62v88l76-44-76-44z" fill="#fff"/></svg>`;
+                const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+                const manifest = {
+                    name: 'CreatorStudio Pro',
+                    short_name: 'CreatorPro',
+                    description: 'Organiza, edita y exporta proyectos de video para TikTok, Reels y Shorts',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#09090b',
+                    theme_color: '#7c3aed',
+                    icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                document.getElementById('pwa-manifest-link').href = URL.createObjectURL(blob);
+            } catch (e) {
+                console.warn('No se pudo generar manifiesto PWA dinámico:', e);
+            }
+        })();
+
+        // --- 2. BASE DE DATOS INDEXEDDB ---
+        class StudioDB {
+            constructor() {
+                this.dbName = 'CreatorStudioProDB';
+                this.dbVersion = 1;
+                this.db = null;
+            }
+
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(this.dbName, this.dbVersion);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('projects')) {
+                            db.createObjectStore('projects', { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = (e) => {
+                        this.db = e.target.result;
+                        resolve(this.db);
+                    };
+                    req.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            async getAllProjects() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('projects', 'readonly');
+                    const req = tx.objectStore('projects').getAll();
+                    req.onsuccess = () => resolve(req.result.sort((a, b) => b.updatedAt - a.updatedAt));
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            async saveProject(project) {
+                project.updatedAt = Date.now();
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('projects', 'readwrite');
+                    const req = tx.objectStore('projects').put(project);
+                    req.onsuccess = () => resolve(project);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            async deleteProject(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('projects', 'readwrite');
+                    const req = tx.objectStore('projects').delete(id);
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+            }
+        }
+
+        // --- 3. BANCO DE GANCHOS (HOOKS) Y CHECKLIST ---
+        const HOOKS_BANK = {
+            transformacion: [
+                "No vas a creer cómo quedó esto después de [tiempo]...",
+                "Mira este antes y después en menos de 15 segundos ✨",
+                "Así estaba al principio vs. el resultado final 🔥",
+                "Transformé por completo [proyecto] con poco presupuesto:"
+            ],
+            curiosidad: [
+                "El error #1 que casi todos cometen al hacer [tema]...",
+                "Ojalá hubiera sabido este truco antes de empezar 👇",
+                "3 cosas que nadie te cuenta sobre [tema]:",
+                "Quédate hasta el final para ver el detalle que lo cambia todo 👀"
+            ],
+            tutorial: [
+                "Aprende a hacer [resultado] en 3 pasos súper fáciles:",
+                "Guarda este video para cuando necesites hacer [tema] 📌",
+                "La forma más rápida y sencilla de lograr [objetivo]:",
+                "Te enseño mi proceso exacto paso a paso sin rodeos:"
+            ],
+            storytelling: [
+                "Día 1 documentando cómo construyo [proyecto] desde cero...",
+                "Hoy casi me rindo con este proyecto, pero mira lo que pasó:",
+                "Acompáñame a preparar [proyecto] mientras te cuento algo:",
+                "Así fue el proceso real detrás de cámaras 🎬"
+            ]
+        };
+
+        const DEFAULT_CHECKLIST = [
+            { id: 'chk-1', text: 'Gancho visual o verbal fuerte en los primeros 3 segundos', done: false },
+            { id: 'chk-2', text: 'Texto en pantalla dentro de la Zona Segura (sin tapar botones)', done: false },
+            { id: 'chk-3', text: 'Audio, música de fondo y voz en off bien nivelados', done: false },
+            { id: 'chk-4', text: 'Llamado a la acción (CTA: comentar, guardar o seguir) al final', done: false },
+            { id: 'chk-5', text: 'Portada oficial (Thumbnail) elegida para el perfil', done: false }
+        ];
+
+        // --- 4. CONTROLADOR PRINCIPAL DE LA APLICACIÓN ---
+        const app = {
+            db: new StudioDB(),
+            projects: [],
+            currentFilter: 'ALL',
+            activeProject: null,
+            deferredInstallPrompt: null,
+            showSafeZonesOverlay: false,
+
+            // Estado de reproducción en Studio
+            previewState: {
+                isPlaying: false,
+                currentIndex: 0,
+                clipElapsed: 0,
+                lastFrameTime: 0,
+                animFrameId: null,
+                loadedAssets: {},
+                musicAudioEl: null,
+                voiceAudioEl: null
+            },
+
+            // Estado de Cámara
+            cameraState: {
+                stream: null,
+                recorder: null,
+                chunks: [],
+                isRecording: false,
+                facingMode: 'environment',
+                timerInterval: null,
+                seconds: 0
+            },
+
+            // Estado de Grabación de Voz en Off
+            voiceRecState: {
+                stream: null,
+                recorder: null,
+                chunks: [],
+                isRecording: false,
+                timerInterval: null,
+                seconds: 0
+            },
+
+            async init() {
+                // Capturar evento de instalación PWA si el navegador lo soporta
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    this.deferredInstallPrompt = e;
+                });
+
+                try {
+                    await this.db.init();
+                    this.projects = await this.db.getAllProjects();
+
+                    if (this.projects.length === 0 && !localStorage.getItem('cs_pro_seeded')) {
+                        await this.seedDemoProject();
+                        this.projects = await this.db.getAllProjects();
+                        localStorage.setItem('cs_pro_seeded', 'true');
+                    }
+
+                    this.renderDashboard();
+                    this.updateStorageStats();
+                    lucide.createIcons();
+                } catch (err) {
+                    console.error('Error inicializando CreatorStudio Pro:', err);
+                    this.showToast('Error al inicializar base de datos local.', 'error');
+                }
+            },
+
+            // --- PWA INSTALL ---
+            async promptInstallPWA() {
+                if (this.deferredInstallPrompt) {
+                    this.deferredInstallPrompt.prompt();
+                    const { outcome } = await this.deferredInstallPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        this.showToast('✅ ¡CreatorStudio Pro instalado!');
+                    }
+                    this.deferredInstallPrompt = null;
+                } else {
+                    document.getElementById('modal-pwa-help').classList.remove('hidden');
+                }
+            },
+
+            // --- PROYECTO DEMO INICIAL ---
+            async seedDemoProject() {
+                const makeSlide = (c1, c2, tag, title, sub) => new Promise((resolve) => {
+                    const c = document.createElement('canvas');
+                    c.width = 720; c.height = 1280;
+                    const ctx = c.getContext('2d');
+                    const g = ctx.createLinearGradient(0, 0, 720, 1280);
+                    g.addColorStop(0, c1); g.addColorStop(1, c2);
+                    ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 1280);
+
+                    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                    ctx.beginPath(); ctx.arc(360, 580, 240, 0, Math.PI * 2); ctx.fill();
+
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.font = 'bold 28px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(tag, 360, 480);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 56px Inter, sans-serif';
+                    ctx.fillText(title, 360, 560);
+
+                    ctx.fillStyle = '#e4e4e7';
+                    ctx.font = '32px Inter, sans-serif';
+                    ctx.fillText(sub, 360, 630);
+
+                    c.toBlob(b => resolve(b), 'image/jpeg', 0.88);
+                });
+
+                const b1 = await makeSlide('#312e81', '#831843', 'CLIP 01 · ANTES', 'ESCRITORIO CAÓTICO', 'Cables y desorden total');
+                const b2 = await makeSlide('#0e7490', '#5b21b6', 'CLIP 02 · DESPUÉS', 'SETUP MINIMALISTA ✨', 'Listo para crear contenido');
+
+                const demo = {
+                    id: 'proj-' + Date.now(),
+                    title: 'Demo: Transformación de Setup',
+                    platform: 'TikTok',
+                    status: 'Editando',
+                    notes: 'No vas a creer cómo quedó este escritorio después de 3 horas...\n\nPasos:\n1. Limpieza profunda\n2. Organización oculta de cables\n3. Iluminación LED ambiental\n\n¿Qué le cambiarías tú? 👇\n\n#setup #remodelacion #antesydespues #productividad',
+                    thumbnailBlob: b2,
+                    musicTrack: null, // { name, blob, volume }
+                    voiceTrack: null, // { name, blob, volume }
+                    checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+                    editSettings: {
+                        overlayText: 'Así quedó mi nuevo espacio ✨',
+                        textPos: 'bottom',
+                        textStyle: 'dark-pill',
+                        transition: 'fade',
+                        aspectRatio: '9:16',
+                        filter: 'vibrant',
+                        captionsEnabled: true,
+                        captionsText: 'No vas a creer cómo quedó este escritorio después de 3 horas de trabajo ✨',
+                        captionColor: '#facc15',
+                        captionPos: 'center'
+                    },
+                    media: [
+                        { id: 'm-1', name: '01_antes.jpg', type: 'image', mimeType: 'image/jpeg', blob: b1, duration: 2.5, speed: 1, trimStart: 0, trimEnd: 2.5, overlayText: '1. Así estaba antes 😱' },
+                        { id: 'm-2', name: '02_despues.jpg', type: 'image', mimeType: 'image/jpeg', blob: b2, duration: 3.0, speed: 1, trimStart: 0, trimEnd: 3.0, overlayText: '2. ¡Mira el resultado final! ✨' }
+                    ],
+                    createdAt: Date.now(),
+                    updatedAt: Date.now()
+                };
+
+                await this.db.saveProject(demo);
+            },
+
+            // --- NAVEGACIÓN ---
+            showDashboard() {
+                this.stopPreview();
+                this.cleanupPreviewUrls();
+                this.activeProject = null;
+                document.getElementById('view-project').classList.add('hidden');
+                document.getElementById('view-dashboard').classList.remove('hidden');
+                document.getElementById('btn-back-dashboard').classList.add('hidden');
+                this.renderDashboard();
+                this.updateStorageStats();
+            },
+
+            async openProject(id) {
+                const proj = this.projects.find(p => p.id === id);
+                if (!proj) return;
+
+                // Asegurar compatibilidad de campos nuevos
+                if (!proj.checklist) proj.checklist = JSON.parse(JSON.stringify(DEFAULT_CHECKLIST));
+                if (!proj.editSettings) {
+                    proj.editSettings = { overlayText: '', textPos: 'bottom', textStyle: 'dark-pill', transition: 'cut', aspectRatio: '9:16', filter: 'none' };
+                }
+
+                this.activeProject = proj;
+                document.getElementById('view-dashboard').classList.add('hidden');
+                document.getElementById('view-project').classList.remove('hidden');
+                document.getElementById('btn-back-dashboard').classList.remove('hidden');
+
+                // Cargar metadatos
+                document.getElementById('proj-title-input').value = proj.title;
+                document.getElementById('proj-platform-select').value = proj.platform;
+                document.getElementById('proj-status-select').value = proj.status;
+                document.getElementById('proj-notes-input').value = proj.notes || '';
+                document.getElementById('proj-schedule-input').value = proj.scheduledAt || '';
+                this.updateBestTimeRecommendation();
+
+                // Cargar ajustes de edición
+                const s = proj.editSettings;
+                const firstClipText = proj.media[0]?.overlayText !== undefined ? proj.media[0].overlayText : (s.overlayText || '');
+                document.getElementById('edit-overlay-text').value = firstClipText;
+                document.getElementById('active-clip-label').textContent = '#1';
+                document.getElementById('edit-text-pos').value = s.textPos || 'bottom';
+                document.getElementById('edit-text-style').value = s.textStyle || 'dark-pill';
+                document.getElementById('edit-transition').value = s.transition || 'cut';
+                document.getElementById('edit-aspect-ratio').value = s.aspectRatio || '9:16';
+                document.getElementById('edit-filter').value = s.filter || 'none';
+                document.getElementById('edit-watermark-text').value = s.watermarkText ?? (localStorage.getItem('cs_default_watermark') || '');
+                document.getElementById('edit-watermark-pos').value = s.watermarkPos || 'top-right';
+                document.getElementById('toggle-auto-captions').checked = Boolean(s.captionsEnabled);
+                document.getElementById('auto-captions-input').value = s.captionsText || '';
+                document.getElementById('caption-highlight-color').value = s.captionColor || '#facc15';
+                document.getElementById('caption-position').value = s.captionPos || 'bottom';
+
+                this.switchWorkTab('media');
+                this.updateProjectStatsBadge();
+                this.renderMediaList();
+                this.renderThumbnailUI();
+                this.renderAudioTracksUI();
+
+                const clipVolPct = Math.round((proj.clipAudioVolume ?? 0) * 100);
+                document.getElementById('clip-audio-vol-slider').value = clipVolPct;
+                document.getElementById('clip-audio-vol-label').textContent = `${clipVolPct}%`;
+
+                this.renderHooksList();
+                this.renderChecklistUI();
+                this.quickAudioSearch('lofi');
+                this.searchTrendingIdeas(proj.title.replace(/^Demo:\s*/i, ''));
+
+                await this.prepareStudioAssets();
+                this.applyAspectRatioUI();
+                this.renderCurrentFrame();
+                lucide.createIcons();
+            },
+
+            switchWorkTab(tabName) {
+                ['media', 'audio', 'growth'].forEach(t => {
+                    const panel = document.getElementById(`work-tab-${t}`);
+                    const btn = document.getElementById(`tab-btn-${t}`);
+                    if (t === tabName) {
+                        panel.classList.remove('hidden');
+                        btn.classList.add('bg-brand-600', 'text-white', 'shadow');
+                        btn.classList.remove('text-zinc-400');
+                    } else {
+                        panel.classList.add('hidden');
+                        btn.classList.remove('bg-brand-600', 'text-white', 'shadow');
+                        btn.classList.add('text-zinc-400');
+                    }
+                });
+                lucide.createIcons();
+            },
+
+            // --- DASHBOARD ---
+            setFilter(filter) {
+                this.currentFilter = filter;
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    if (btn.dataset.filter === filter) {
+                        btn.className = 'filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 text-dark-950 transition';
+                    } else {
+                        btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-dark-800 text-zinc-300 hover:bg-dark-700 transition';
+                    }
+                });
+                this.renderDashboard();
+            },
+
+            renderDashboard() {
+                const grid = document.getElementById('projects-grid');
+                const filtered = this.currentFilter === 'ALL'
+                    ? this.projects
+                    : this.projects.filter(p => p.platform === this.currentFilter);
+
+                document.getElementById('projects-count').textContent = filtered.length;
+
+                if (filtered.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full bg-dark-900 border border-dashed border-zinc-800 rounded-2xl p-10 text-center space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-dark-800 text-zinc-400 flex items-center justify-center mx-auto">
+                                <i data-lucide="folder-open" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="font-bold text-base text-white">No hay carpetas aquí todavía</h3>
+                            <p class="text-xs text-zinc-400 max-w-sm mx-auto">Crea tu primera carpeta para organizar tus fotos, videos, guion y música de tu próximo video viral.</p>
+                            <button onclick="app.openNewProjectModal()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-semibold text-white transition">Crear Primera Carpeta</button>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                grid.innerHTML = filtered.map(proj => {
+                    const photosCount = proj.media.filter(m => m.type === 'image').length;
+                    const videosCount = proj.media.filter(m => m.type === 'video').length;
+                    const totalBytes = proj.media.reduce((acc, m) => acc + (m.blob?.size || 0), 0);
+                    const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+                    const dateStr = new Date(proj.updatedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+
+                    const statusColors = {
+                        'Grabando': 'bg-red-500/15 text-red-400 border-red-500/30',
+                        'Editando': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                        'Listo': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                        'Publicado': 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/30'
+                    };
+                    const badgeClass = statusColors[proj.status] || statusColors['Grabando'];
+
+                    return `
+                        <div onclick="app.openProject('${proj.id}')" class="group cursor-pointer bg-dark-900 hover:bg-dark-850 border border-zinc-800 hover:border-brand-500/50 rounded-2xl p-5 transition flex flex-col justify-between gap-4 shadow-lg">
+                            <div class="space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-500/15 text-brand-300 border border-brand-500/25">${proj.platform}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">${proj.status}</span>
+                                        <button onclick="event.stopPropagation(); app.deleteProject('${proj.id}')" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition" title="Eliminar carpeta">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-base text-white group-hover:text-brand-300 transition line-clamp-1">${this.escapeHTML(proj.title)}</h3>
+                                    <p class="text-xs text-zinc-400 line-clamp-2 mt-1">${this.escapeHTML(proj.notes || 'Sin guion añadido aún...')}</p>
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5 text-brand-cyan"></i> ${photosCount}</span>
+                                    <span class="flex items-center gap-1"><i data-lucide="video" class="w-3.5 h-3.5 text-brand-pink"></i> ${videosCount}</span>
+                                    <span>${mb} MB</span>
+                                </div>
+                                <span>${dateStr}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                lucide.createIcons();
+            },
+
+            openNewProjectModal() {
+                document.getElementById('new-proj-title').value = '';
+                document.getElementById('modal-new-project').classList.remove('hidden');
+                setTimeout(() => document.getElementById('new-proj-title').focus(), 60);
+            },
+
+            closeModal(id) {
+                document.getElementById(id).classList.add('hidden');
+            },
+
+            async createProject() {
+                const title = document.getElementById('new-proj-title').value.trim();
+                if (!title) {
+                    this.showToast('Escribe un nombre para la carpeta.', 'error');
+                    return;
+                }
+                const platform = document.getElementById('new-proj-platform').value;
+                const status = document.getElementById('new-proj-status').value;
+
+                const newProj = {
+                    id: 'proj-' + Date.now(),
+                    title,
+                    platform,
+                    status,
+                    notes: '',
+                    scheduledAt: '',
+                    thumbnailBlob: null,
+                    musicTrack: null,
+                    voiceTrack: null,
+                    clipAudioVolume: 0,
+                    checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+                    editSettings: {
+                        overlayText: '',
+                        textPos: 'bottom',
+                        textStyle: 'dark-pill',
+                        transition: 'fade',
+                        aspectRatio: '9:16',
+                        filter: 'none',
+                        watermarkText: localStorage.getItem('cs_default_watermark') || '',
+                        watermarkPos: 'top-right',
+                        captionsEnabled: false,
+                        captionsText: '',
+                        captionColor: '#facc15',
+                        captionPos: 'bottom'
+                    },
+                    media: [],
+                    createdAt: Date.now(),
+                    updatedAt: Date.now()
+                };
+
+                await this.db.saveProject(newProj);
+                this.projects = await this.db.getAllProjects();
+                this.closeModal('modal-new-project');
+                this.showToast('📁 Carpeta creada correctamente');
+                await this.openProject(newProj.id);
+            },
+
+            async deleteProject(id) {
+                await this.db.deleteProject(id);
+                this.projects = await this.db.getAllProjects();
+                this.renderDashboard();
+                this.updateStorageStats();
+                this.showToast('Carpeta eliminada');
+            },
+
+            async updateProjectMeta() {
+                if (!this.activeProject) return;
+                this.activeProject.title = document.getElementById('proj-title-input').value.trim() || 'Proyecto sin título';
+                this.activeProject.platform = document.getElementById('proj-platform-select').value;
+                this.activeProject.status = document.getElementById('proj-status-select').value;
+                this.activeProject.notes = document.getElementById('proj-notes-input').value;
+                this.activeProject.scheduledAt = document.getElementById('proj-schedule-input').value;
+                this.updateBestTimeRecommendation();
+                await this.db.saveProject(this.activeProject);
+            },
+
+            updateBestTimeRecommendation() {
+                const plat = document.getElementById('proj-platform-select')?.value || 'TikTok';
+                const badge = document.getElementById('best-time-badge');
+                const tip = document.getElementById('schedule-tip-text');
+                if (!badge || !tip) return;
+                if (plat === 'TikTok') {
+                    badge.textContent = 'Pico: 18:00 - 21:00';
+                    tip.textContent = 'En TikTok los videos de 15-30s con gancho en los primeros 2s tienen mayor retención.';
+                } else if (plat === 'Instagram Reels') {
+                    badge.textContent = 'Pico: 12:00 - 14:00 / 20:00';
+                    tip.textContent = 'Sube una portada limpia (9:16) para que luzca alineada en la cuadrícula de tu perfil.';
+                } else {
+                    badge.textContent = 'Pico: 15:00 - 19:00';
+                    tip.textContent = 'En YouTube Shorts usa palabras clave claras en el título para búsquedas a largo plazo.';
+                }
+            },
+
+            getEffectiveClipDuration(item) {
+                const speed = item.speed || 1;
+                if (item.type === 'video') {
+                    const start = item.trimStart || 0;
+                    const end = item.trimEnd || item.duration || 5;
+                    const span = Math.max(0.5, end - start);
+                    return Math.max(0.5, span / speed);
+                }
+                return Math.max(0.5, (item.duration || 3) / speed);
+            },
+
+            updateProjectStatsBadge() {
+                if (!this.activeProject) return;
+                const count = this.activeProject.media.length;
+                const bytes = this.activeProject.media.reduce((acc, m) => acc + (m.blob?.size || 0), 0);
+                const mb = (bytes / (1024 * 1024)).toFixed(1);
+                document.getElementById('proj-stats-badge').textContent = `${count} archivos · ${mb} MB`;
+
+                const totalDur = this.activeProject.media.reduce((acc, m) => acc + this.getEffectiveClipDuration(m), 0);
+                document.getElementById('total-duration-badge').textContent = `${totalDur.toFixed(1)}s`;
+            },
+
+            // --- GESTIÓN DE CLIPS MULTIMEDIA ---
+            async handleFileUpload(event) {
+                const files = Array.from(event.target.files || []);
+                if (!files.length || !this.activeProject) return;
+
+                this.showToast(`Añadiendo ${files.length} archivo(s)...`);
+                for (const file of files) {
+                    const isVideo = file.type.startsWith('video/');
+                    const isImage = file.type.startsWith('image/');
+                    if (!isVideo && !isImage) continue;
+
+                    let duration = 3.0;
+                    if (isVideo) {
+                        duration = await this.probeVideoDuration(file);
+                    }
+
+                    const clip = {
+                        id: 'clip-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                        name: file.name,
+                        type: isVideo ? 'video' : 'image',
+                        mimeType: file.type,
+                        blob: file,
+                        duration: duration,
+                        speed: 1,
+                        trimStart: 0,
+                        trimEnd: duration,
+                        overlayText: ''
+                    };
+                    this.activeProject.media.push(clip);
+                    if (!this.activeProject.thumbnailBlob && isImage) {
+                        this.activeProject.thumbnailBlob = file;
+                    }
+                }
+
+                event.target.value = '';
+                await this.db.saveProject(this.activeProject);
+                this.updateProjectStatsBadge();
+                this.renderMediaList();
+                this.renderThumbnailUI();
+                await this.prepareStudioAssets();
+                this.renderCurrentFrame();
+                this.showToast('✅ Archivos guardados en la carpeta');
+            },
+
+            probeVideoDuration(blob) {
+                return new Promise((resolve) => {
+                    const v = document.createElement('video');
+                    v.preload = 'metadata';
+                    const url = URL.createObjectURL(blob);
+                    v.onloadedmetadata = () => {
+                        const d = isFinite(v.duration) && v.duration > 0 ? Number(v.duration.toFixed(1)) : 5.0;
+                        try { URL.revokeObjectURL(url); } catch (_) {}
+                        resolve(d);
+                    };
+                    v.onerror = () => {
+                        try { URL.revokeObjectURL(url); } catch (_) {}
+                        resolve(5.0);
+                    };
+                    v.src = url;
+                });
+            },
+
+            renderMediaList() {
+                const container = document.getElementById('media-list-container');
+                if (!this.activeProject) return;
+                const list = this.activeProject.media;
+
+                if (list.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-8 px-4 rounded-xl bg-dark-850 border border-zinc-800/80 text-xs text-zinc-400">
+                            Aún no hay fotos ni videos en esta carpeta. Sube archivos o usa la cámara en vivo arriba.
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = list.map((item, idx) => {
+                    const isVideo = item.type === 'video';
+                    const effDur = this.getEffectiveClipDuration(item).toFixed(1);
+                    const isActive = this.previewState.currentIndex === idx;
+
+                    return `
+                        <div onclick="app.selectClip(${idx})" class="cursor-pointer p-3 rounded-xl bg-dark-850 border ${isActive ? 'border-brand-500' : 'border-zinc-800'} hover:border-zinc-700 transition flex flex-col gap-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-6 h-6 rounded-lg ${isActive ? 'bg-brand-600 text-white' : 'bg-dark-800 text-zinc-400'} font-mono text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${isVideo ? 'bg-pink-500/15 text-pink-400' : 'bg-cyan-500/15 text-brand-cyan'}">${isVideo ? 'VIDEO' : 'FOTO'}</span>
+                                            <span class="text-xs font-semibold text-zinc-100 truncate">${this.escapeHTML(item.name)}</span>
+                                        </div>
+                                        <div class="text-[11px] text-zinc-400 mt-0.5">Duración final: <strong class="text-zinc-200">${effDur}s</strong> ${item.overlayText ? `· "${this.escapeHTML(item.overlayText)}"` : ''}</div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                                    ${!isVideo ? `<button onclick="app.setClipAsThumbnail(${idx})" class="p-1.5 rounded-lg bg-dark-800 hover:bg-amber-500/20 text-zinc-400 hover:text-amber-400 transition" title="Usar como portada"><i data-lucide="star" class="w-3.5 h-3.5"></i></button>` : ''}
+                                    <button onclick="app.moveClip(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 disabled:opacity-30 text-zinc-300 transition" title="Subir"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="app.moveClip(${idx}, 1)" ${idx === list.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 disabled:opacity-30 text-zinc-300 transition" title="Bajar"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="app.deleteClip(${idx})" class="p-1.5 rounded-lg bg-dark-800 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 transition" title="Quitar clip"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+
+                            <!-- Controles de Duración / Recorte y Velocidad -->
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1.5 border-t border-zinc-800/80 text-[11px]" onclick="event.stopPropagation()">
+                                ${isVideo ? `
+                                    <div class="flex items-center gap-1.5 bg-dark-900 px-2 py-1 rounded-lg border border-zinc-800">
+                                        <span class="text-zinc-400">✂️ Inicio:</span>
+                                        <input type="number" step="0.5" min="0" max="${item.duration}" value="${item.trimStart || 0}" onchange="app.updateClipTrim(${idx}, 'start', this.value)" class="w-12 bg-transparent text-white font-mono focus:outline-none">
+                                    </div>
+                                    <div class="flex items-center gap-1.5 bg-dark-900 px-2 py-1 rounded-lg border border-zinc-800">
+                                        <span class="text-zinc-400">Fin:</span>
+                                        <input type="number" step="0.5" min="0.5" max="${item.duration}" value="${item.trimEnd || item.duration}" onchange="app.updateClipTrim(${idx}, 'end', this.value)" class="w-12 bg-transparent text-white font-mono focus:outline-none">
+                                    </div>
+                                ` : `
+                                    <div class="col-span-2 flex items-center gap-1.5 bg-dark-900 px-2 py-1 rounded-lg border border-zinc-800">
+                                        <span class="text-zinc-400">⏱️ Mostrar foto (seg):</span>
+                                        <input type="number" step="0.5" min="0.5" max="30" value="${item.duration || 3}" onchange="app.updateClipDuration(${idx}, this.value)" class="w-14 bg-transparent text-white font-mono focus:outline-none">
+                                    </div>
+                                `}
+                                <div class="flex items-center gap-1.5 bg-dark-900 px-2 py-1 rounded-lg border border-zinc-800">
+                                    <span class="text-zinc-400">⚡ Vel:</span>
+                                    <select onchange="app.updateClipSpeed(${idx}, this.value)" class="bg-transparent text-white font-mono focus:outline-none">
+                                        <option value="0.5" ${item.speed == 0.5 ? 'selected' : ''}>0.5x</option>
+                                        <option value="1" ${!item.speed || item.speed == 1 ? 'selected' : ''}>1x</option>
+                                        <option value="1.5" ${item.speed == 1.5 ? 'selected' : ''}>1.5x</option>
+                                        <option value="2" ${item.speed == 2 ? 'selected' : ''}>2x</option>
+                                        <option value="4" ${item.speed == 4 ? 'selected' : ''}>4x</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                lucide.createIcons();
+            },
+
+            selectClip(idx) {
+                if (!this.activeProject || !this.activeProject.media[idx]) return;
+                this.previewState.currentIndex = idx;
+                this.previewState.clipElapsed = 0;
+                const clip = this.activeProject.media[idx];
+                document.getElementById('active-clip-label').textContent = `#${idx + 1}`;
+                document.getElementById('edit-overlay-text').value = clip.overlayText || '';
+                this.renderMediaList();
+                this.renderProgressBars();
+                if (!this.previewState.isPlaying) {
+                    this.renderCurrentFrame();
+                }
+            },
+
+            async moveClip(idx, dir) {
+                const list = this.activeProject.media;
+                const target = idx + dir;
+                if (target < 0 || target >= list.length) return;
+                [list[idx], list[target]] = [list[target], list[idx]];
+                this.previewState.currentIndex = target;
+                await this.db.saveProject(this.activeProject);
+                this.renderMediaList();
+                this.renderProgressBars();
+                this.renderCurrentFrame();
+            },
+
+            async deleteClip(idx) {
+                this.activeProject.media.splice(idx, 1);
+                if (this.previewState.currentIndex >= this.activeProject.media.length) {
+                    this.previewState.currentIndex = Math.max(0, this.activeProject.media.length - 1);
+                }
+                await this.db.saveProject(this.activeProject);
+                this.updateProjectStatsBadge();
+                this.renderMediaList();
+                await this.prepareStudioAssets();
+                this.renderCurrentFrame();
+            },
+
+            async updateClipDuration(idx, val) {
+                const d = Math.max(0.5, parseFloat(val) || 3);
+                this.activeProject.media[idx].duration = d;
+                await this.db.saveProject(this.activeProject);
+                this.updateProjectStatsBadge();
+                this.renderMediaList();
+            },
+
+            async updateClipTrim(idx, edge, val) {
+                const clip = this.activeProject.media[idx];
+                const num = Math.max(0, parseFloat(val) || 0);
+                if (edge === 'start') {
+                    clip.trimStart = Math.min(num, (clip.trimEnd || clip.duration) - 0.5);
+                } else {
+                    clip.trimEnd = Math.max((clip.trimStart || 0) + 0.5, Math.min(num, clip.duration));
+                }
+                await this.db.saveProject(this.activeProject);
+                this.updateProjectStatsBadge();
+                this.renderMediaList();
+                if (!this.previewState.isPlaying) this.renderCurrentFrame();
+            },
+
+            async updateClipSpeed(idx, val) {
+                this.activeProject.media[idx].speed = parseFloat(val) || 1;
+                await this.db.saveProject(this.activeProject);
+                this.updateProjectStatsBadge();
+                this.renderMediaList();
+            },
+
+            async updateClipOverlayText() {
+                if (!this.activeProject || !this.activeProject.media.length) return;
+                const idx = this.previewState.currentIndex;
+                this.activeProject.media[idx].overlayText = document.getElementById('edit-overlay-text').value;
+                await this.db.saveProject(this.activeProject);
+                this.renderMediaList();
+                if (!this.previewState.isPlaying) this.renderCurrentFrame();
+            },
+
+            async applyTextToAllClips() {
+                if (!this.activeProject || !this.activeProject.media.length) return;
+                const txt = document.getElementById('edit-overlay-text').value;
+                this.activeProject.media.forEach(m => m.overlayText = txt);
+                await this.db.saveProject(this.activeProject);
+                this.renderMediaList();
+                if (!this.previewState.isPlaying) this.renderCurrentFrame();
+                this.showToast('Texto aplicado a todos los clips');
+            },
+
+            appendEmoji(emoji) {
+                const inp = document.getElementById('edit-overlay-text');
+                inp.value = (inp.value ? inp.value + ' ' : '') + emoji;
+                this.updateClipOverlayText();
+            },
+
+            // --- PORTADA OFICIAL (THUMBNAIL) ---
+            renderThumbnailUI() {
+                const box = document.getElementById('thumbnail-preview-box');
+                const dlBtn = document.getElementById('btn-download-thumb');
+                if (this.activeProject?.thumbnailBlob) {
+                    const url = URL.createObjectURL(this.activeProject.thumbnailBlob);
+                    box.innerHTML = `<img src="${url}" onload="try{window.URL&&window.URL.revokeObjectURL(this.src)}catch(e){}" class="w-full h-full object-cover">`;
+                    dlBtn.classList.remove('hidden');
+                } else {
+                    box.innerHTML = `<i data-lucide="image" class="w-6 h-6 text-zinc-600"></i>`;
+                    dlBtn.classList.add('hidden');
+                    lucide.createIcons();
+                }
+            },
+
+            async setClipAsThumbnail(idx) {
+                const clip = this.activeProject.media[idx];
+                if (!clip || clip.type !== 'image') return;
+                this.activeProject.thumbnailBlob = clip.blob;
+                await this.db.saveProject(this.activeProject);
+                this.renderThumbnailUI();
+                this.showToast('⭐ Portada oficial actualizada');
+            },
+
+            async uploadCustomThumbnail(event) {
+                const file = event.target.files?.[0];
+                if (!file || !this.activeProject) return;
+                this.activeProject.thumbnailBlob = file;
+                await this.db.saveProject(this.activeProject);
+                this.renderThumbnailUI();
+                this.showToast('⭐ Portada personalizada guardada');
+            },
+
+            async captureCurrentFrameAsThumbnail() {
+                if (!this.activeProject) return;
+                this.renderCurrentFrame();
+                const canvas = document.getElementById('studio-canvas');
+                canvas.toBlob(async (blob) => {
+                    if (!blob) return;
+                    this.activeProject.thumbnailBlob = blob;
+                    await this.db.saveProject(this.activeProject);
+                    this.renderThumbnailUI();
+                    this.showToast('📸 Fotograma capturado como portada');
+                }, 'image/jpeg', 0.92);
+            },
+
+            downloadThumbnail() {
+                if (!this.activeProject?.thumbnailBlob) return;
+                this.triggerDownload(this.activeProject.thumbnailBlob, `${this.slugify(this.activeProject.title)}_portada.jpg`);
+            },
+
+            // --- CÁMARA EN VIVO ---
+            async openCameraModal() {
+                document.getElementById('modal-camera').classList.remove('hidden');
+                document.getElementById('camera-error-msg').classList.add('hidden');
+                const script = (this.activeProject?.notes || '').trim();
+                const tpBox = document.getElementById('camera-teleprompter');
+                const tpText = document.getElementById('camera-teleprompter-text');
+                if (script) {
+                    tpText.textContent = script;
+                    tpBox.classList.remove('hidden');
+                } else {
+                    tpBox.classList.add('hidden');
+                }
+                await this.startCameraStream();
+            },
+
+            toggleCameraTeleprompter() {
+                const tpBox = document.getElementById('camera-teleprompter');
+                const tpText = document.getElementById('camera-teleprompter-text');
+                if (tpBox.classList.contains('hidden')) {
+                    const script = (this.activeProject?.notes || '').trim();
+                    tpText.textContent = script || 'Escribe tu guion en la pestaña "3. Guion y Viralidad" para leerlo aquí mientras grabas.';
+                    tpBox.classList.remove('hidden');
+                } else {
+                    tpBox.classList.add('hidden');
+                }
+            },
+
+            async startCameraStream() {
+                this.stopCameraStream();
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: this.cameraState.facingMode },
+                        audio: true
+                    });
+                    this.cameraState.stream = stream;
+                    const vid = document.getElementById('camera-stream-video');
+                    vid.srcObject = stream;
+                } catch (err) {
+                    console.warn('Error cámara:', err);
+                    document.getElementById('camera-error-msg').classList.remove('hidden');
+                }
+            },
+
+            stopCameraStream() {
+                if (this.cameraState.timerInterval) {
+                    clearInterval(this.cameraState.timerInterval);
+                    this.cameraState.timerInterval = null;
+                }
+                if (this.cameraState.stream) {
+                    this.cameraState.stream.getTracks().forEach(t => t.stop());
+                    this.cameraState.stream = null;
+                }
+                this.cameraState.isRecording = false;
+                document.getElementById('rec-indicator').classList.add('hidden');
+                document.getElementById('camera-timer').classList.add('hidden');
+                document.getElementById('btn-record-label').textContent = 'Grabar Clip';
+            },
+
+            closeCameraModal() {
+                this.stopCameraStream();
+                document.getElementById('modal-camera').classList.add('hidden');
+            },
+
+            async switchCamera() {
+                this.cameraState.facingMode = this.cameraState.facingMode === 'environment' ? 'user' : 'environment';
+                await this.startCameraStream();
+            },
+
+            capturePhotoFromCamera() {
+                const vid = document.getElementById('camera-stream-video');
+                if (!vid.videoWidth) return;
+                const c = document.createElement('canvas');
+                c.width = vid.videoWidth;
+                c.height = vid.videoHeight;
+                c.getContext('2d').drawImage(vid, 0, 0);
+                c.toBlob(async (blob) => {
+                    if (!blob || !this.activeProject) return;
+                    const idx = this.activeProject.media.length + 1;
+                    this.activeProject.media.push({
+                        id: 'clip-' + Date.now(),
+                        name: `foto_cam_${idx}.jpg`,
+                        type: 'image',
+                        mimeType: 'image/jpeg',
+                        blob,
+                        duration: 3.0,
+                        speed: 1,
+                        trimStart: 0,
+                        trimEnd: 3.0,
+                        overlayText: ''
+                    });
+                    if (!this.activeProject.thumbnailBlob) this.activeProject.thumbnailBlob = blob;
+                    await this.db.saveProject(this.activeProject);
+                    this.updateProjectStatsBadge();
+                    this.renderMediaList();
+                    this.renderThumbnailUI();
+                    await this.prepareStudioAssets();
+                    this.renderCurrentFrame();
+                    this.showToast('📸 Foto guardada en la carpeta');
+                }, 'image/jpeg', 0.9);
+            },
+
+            toggleVideoRecording() {
+                if (!this.cameraState.stream) return;
+                if (this.cameraState.isRecording) {
+                    this.cameraState.recorder.stop();
+                    return;
+                }
+
+                this.cameraState.chunks = [];
+                this.cameraState.seconds = 0;
+                const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
+                const rec = new MediaRecorder(this.cameraState.stream, { mimeType: mime });
+                this.cameraState.recorder = rec;
+
+                rec.ondataavailable = (e) => { if (e.data.size > 0) this.cameraState.chunks.push(e.data); };
+                rec.onstop = async () => {
+                    const dur = Math.max(1, this.cameraState.seconds);
+                    const blob = new Blob(this.cameraState.chunks, { type: mime });
+                    const idx = this.activeProject.media.length + 1;
+                    this.activeProject.media.push({
+                        id: 'clip-' + Date.now(),
+                        name: `clip_cam_${idx}.webm`,
+                        type: 'video',
+                        mimeType: mime,
+                        blob,
+                        duration: dur,
+                        speed: 1,
+                        trimStart: 0,
+                        trimEnd: dur,
+                        overlayText: ''
+                    });
+                    await this.db.saveProject(this.activeProject);
+                    this.updateProjectStatsBadge();
+                    this.renderMediaList();
+                    await this.prepareStudioAssets();
+                    this.renderCurrentFrame();
+                    this.showToast('🎥 Clip grabado y guardado');
+
+                    clearInterval(this.cameraState.timerInterval);
+                    this.cameraState.isRecording = false;
+                    document.getElementById('rec-indicator').classList.add('hidden');
+                    document.getElementById('camera-timer').classList.add('hidden');
+                    document.getElementById('btn-record-label').textContent = 'Grabar Clip';
+                };
+
+                rec.start();
+                this.cameraState.isRecording = true;
+                document.getElementById('rec-indicator').classList.remove('hidden');
+                const timerEl = document.getElementById('camera-timer');
+                timerEl.classList.remove('hidden');
+                timerEl.textContent = '00:00';
+                document.getElementById('btn-record-label').textContent = 'Detener';
+
+                this.cameraState.timerInterval = setInterval(() => {
+                    this.cameraState.seconds++;
+                    const m = String(Math.floor(this.cameraState.seconds / 60)).padStart(2, '0');
+                    const s = String(this.cameraState.seconds % 60).padStart(2, '0');
+                    timerEl.textContent = `${m}:${s}`;
+                }, 1000);
+            },
+
+            // --- AUDIO: BUSCADOR EN LÍNEA, RECORTE Y VOZ EN OFF ---
+            quickAudioSearch(tag) {
+                document.getElementById('online-audio-query').value = tag;
+                this.searchOnlineAudio();
+            },
+
+            searchOnlineAudio() {
+                const q = (document.getElementById('online-audio-query').value || 'lofi').toLowerCase();
+                const container = document.getElementById('online-audio-results');
+                const presets = [
+                    { id: 'aud-lofi', title: 'Chill Study Lo-Fi Beat', tag: 'lofi chill', bpm: 85, dur: 16, baseFreq: 220 },
+                    { id: 'aud-upbeat', title: 'Vlog Energy & Pop Groove', tag: 'upbeat vlog pop', bpm: 118, dur: 16, baseFreq: 293.66 },
+                    { id: 'aud-cinematic', title: 'Epic Motivation Rise', tag: 'cinematic epic', bpm: 95, dur: 16, baseFreq: 196 },
+                    { id: 'aud-phonk', title: 'Gym Phonk Drift Bass', tag: 'phonk trap gym', bpm: 135, dur: 16, baseFreq: 146.83 },
+                    { id: 'aud-sfx', title: 'Whoosh & Impact Transition SFX', tag: 'sfx swoosh', bpm: 120, dur: 6, baseFreq: 440 }
+                ];
+
+                const matches = presets.filter(p => p.title.toLowerCase().includes(q) || p.tag.includes(q));
+                const list = matches.length ? matches : presets;
+
+                container.innerHTML = list.map(track => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-dark-850 border border-zinc-800 hover:border-zinc-700">
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-zinc-100 truncate">${track.title}</div>
+                            <div class="text-[10px] text-zinc-400">${track.bpm} BPM · ${track.dur}s · Libre de regalías</div>
+                        </div>
+                        <button onclick="app.applySynthesizedTrack('${track.title}', ${track.bpm}, ${track.dur}, ${track.baseFreq})" class="px-3 py-1.5 rounded-lg bg-brand-cyan/20 hover:bg-brand-cyan/30 text-brand-cyan text-[11px] font-semibold shrink-0 transition">
+                            + Usar Pista
+                        </button>
+                    </div>
+                `).join('');
+            },
+
+            async applySynthesizedTrack(title, bpm, durSec, baseFreq) {
+                if (!this.activeProject) return;
+                this.showToast('Generando pista de audio sin copyright...');
+                const sampleRate = 44100;
+                const numSamples = sampleRate * durSec;
+                const buffer = new ArrayBuffer(44 + numSamples * 2);
+                const view = new DataView(buffer);
+
+                const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+                writeStr(0, 'RIFF');
+                view.setUint32(4, 36 + numSamples * 2, true);
+                writeStr(8, 'WAVE');
+                writeStr(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, 1, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * 2, true);
+                view.setUint16(32, 2, true);
+                view.setUint16(34, 16, true);
+                writeStr(36, 'data');
+                view.setUint32(40, numSamples * 2, true);
+
+                const beatDur = 60 / bpm;
+                const scale = [1, 1.2, 1.5, 1.75];
+                for (let i = 0; i < numSamples; i++) {
+                    const t = i / sampleRate;
+                    const beatIdx = Math.floor(t / beatDur);
+                    const beatPos = (t % beatDur) / beatDur;
+                    const freq = baseFreq * scale[beatIdx % scale.length];
+                    const env = Math.exp(-beatPos * 4.5);
+                    const kick = (beatIdx % 2 === 0) ? Math.sin(2 * Math.PI * 65 * Math.exp(-beatPos * 12) * t) * Math.exp(-beatPos * 9) * 0.45 : 0;
+                    const melody = Math.sin(2 * Math.PI * freq * t) * env * 0.28;
+                    const sample = Math.max(-1, Math.min(1, kick + melody));
+                    view.setInt16(44 + i * 2, sample * 32767, true);
+                }
+
+                const blob = new Blob([buffer], { type: 'audio/wav' });
+                this.activeProject.musicTrack = {
+                    name: `${title}.wav`,
+                    blob,
+                    volume: 0.4,
+                    totalDuration: durSec,
+                    trimStart: 0,
+                    trimEnd: durSec
+                };
+                await this.db.saveProject(this.activeProject);
+                this.renderAudioTracksUI();
+                this.showToast(`🎵 "${title}" añadida al proyecto`);
+            },
+
+            async handleMusicUpload(event) {
+                const file = event.target.files?.[0];
+                if (!file || !this.activeProject) return;
+                const dur = await this.probeAudioDuration(file);
+                this.activeProject.musicTrack = {
+                    name: file.name,
+                    blob: file,
+                    volume: 0.4,
+                    totalDuration: dur,
+                    trimStart: 0,
+                    trimEnd: dur
+                };
+                await this.db.saveProject(this.activeProject);
+                this.renderAudioTracksUI();
+                this.showToast('🎵 Pista musical cargada');
+            },
+
+            probeAudioDuration(blob) {
+                return new Promise((resolve) => {
+                    const a = new Audio();
+                    const url = URL.createObjectURL(blob);
+                    a.onloadedmetadata = () => {
+                        const d = isFinite(a.duration) && a.duration > 0 ? Number(a.duration.toFixed(1)) : 30;
+                        try { URL.revokeObjectURL(url); } catch (_) {}
+                        resolve(d);
+                    };
+                    a.onerror = () => resolve(30);
+                    a.src = url;
+                });
+            },
+
+            renderAudioTracksUI() {
+                if (!this.activeProject) return;
+                const m = this.activeProject.musicTrack;
+                const v = this.activeProject.voiceTrack;
+
+                const trimPanel = document.getElementById('music-trim-panel');
+                const rmMusicBtn = document.getElementById('btn-remove-music');
+                if (m) {
+                    document.getElementById('music-track-name').textContent = m.name;
+                    trimPanel.classList.remove('hidden');
+                    rmMusicBtn.classList.remove('hidden');
+                    document.getElementById('music-trim-start').value = m.trimStart || 0;
+                    document.getElementById('music-trim-end').value = m.trimEnd || m.totalDuration || 30;
+                    document.getElementById('music-total-dur-info').textContent = `Duración total de pista: ${(m.totalDuration || 30).toFixed(1)}s`;
+                    const volPct = Math.round((m.volume ?? 0.4) * 100);
+                    document.getElementById('music-vol-slider').value = volPct;
+                    document.getElementById('music-vol-label').textContent = `${volPct}%`;
+                } else {
+                    document.getElementById('music-track-name').textContent = 'Subir archivo MP3/WAV o elegir arriba...';
+                    trimPanel.classList.add('hidden');
+                    rmMusicBtn.classList.add('hidden');
+                }
+
+                const vPlayer = document.getElementById('voice-preview-player');
+                const rmVoiceBtn = document.getElementById('btn-remove-voice');
+                if (v && v.blob) {
+                    document.getElementById('voice-track-status').textContent = 'Narración lista';
+                    vPlayer.src = URL.createObjectURL(v.blob);
+                    vPlayer.classList.remove('hidden');
+                    rmVoiceBtn.classList.remove('hidden');
+                    const vPct = Math.round((v.volume ?? 1) * 100);
+                    document.getElementById('voice-vol-slider').value = vPct;
+                    document.getElementById('voice-vol-label').textContent = `${vPct}%`;
+                } else {
+                    document.getElementById('voice-track-status').textContent = 'Sin narración grabada';
+                    vPlayer.classList.add('hidden');
+                    rmVoiceBtn.classList.add('hidden');
+                }
+            },
+
+            async updateMusicTrim() {
+                if (!this.activeProject?.musicTrack) return;
+                const m = this.activeProject.musicTrack;
+                const s = Math.max(0, parseFloat(document.getElementById('music-trim-start').value) || 0);
+                const e = Math.max(s + 0.5, parseFloat(document.getElementById('music-trim-end').value) || m.totalDuration || 30);
+                m.trimStart = s;
+                m.trimEnd = e;
+                await this.db.saveProject(this.activeProject);
+            },
+
+            previewTrimmedMusic() {
+                const m = this.activeProject?.musicTrack;
+                if (!m?.blob) return;
+                const aud = new Audio(URL.createObjectURL(m.blob));
+                aud.currentTime = m.trimStart || 0;
+                aud.volume = m.volume ?? 0.5;
+                aud.play();
+                const stopMs = Math.max(1000, ((m.trimEnd || 5) - (m.trimStart || 0)) * 1000);
+                setTimeout(() => aud.pause(), Math.min(stopMs, 8000));
+            },
+
+            async toggleVoiceRecording() {
+                if (this.voiceRecState.isRecording) {
+                    this.voiceRecState.recorder.stop();
+                    return;
+                }
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    this.voiceRecState.stream = stream;
+                    this.voiceRecState.chunks = [];
+                    this.voiceRecState.seconds = 0;
+                    const rec = new MediaRecorder(stream);
+                    this.voiceRecState.recorder = rec;
+
+                    rec.ondataavailable = e => { if (e.data.size > 0) this.voiceRecState.chunks.push(e.data); };
+                    rec.onstop = async () => {
+                        const blob = new Blob(this.voiceRecState.chunks, { type: 'audio/webm' });
+                        this.activeProject.voiceTrack = { name: 'voz_en_off.webm', blob, volume: 1.0 };
+                        await this.db.saveProject(this.activeProject);
+                        this.renderAudioTracksUI();
+                        this.showToast('🎙️ Voz en off guardada');
+
+                        clearInterval(this.voiceRecState.timerInterval);
+                        stream.getTracks().forEach(t => t.stop());
+                        this.voiceRecState.isRecording = false;
+                        document.getElementById('voice-rec-label').textContent = 'Grabar Voz en Off';
+                        document.getElementById('voice-rec-timer').classList.add('hidden');
+                    };
+
+                    rec.start();
+                    this.voiceRecState.isRecording = true;
+                    document.getElementById('voice-rec-label').textContent = 'Detener Grabación';
+                    const tEl = document.getElementById('voice-rec-timer');
+                    tEl.classList.remove('hidden');
+                    tEl.textContent = '00:00';
+                    this.voiceRecState.timerInterval = setInterval(() => {
+                        this.voiceRecState.seconds++;
+                        const m = String(Math.floor(this.voiceRecState.seconds / 60)).padStart(2, '0');
+                        const s = String(this.voiceRecState.seconds % 60).padStart(2, '0');
+                        tEl.textContent = `${m}:${s}`;
+                    }, 1000);
+                } catch (err) {
+                    this.showToast('No se pudo acceder al micrófono.', 'error');
+                }
+            },
+
+            async updateAudioSettings() {
+                if (!this.activeProject) return;
+                const mVol = parseInt(document.getElementById('music-vol-slider').value, 10) || 0;
+                const vVol = parseInt(document.getElementById('voice-vol-slider').value, 10) || 0;
+                const cVol = parseInt(document.getElementById('clip-audio-vol-slider').value, 10) || 0;
+
+                document.getElementById('music-vol-label').textContent = `${mVol}%`;
+                document.getElementById('voice-vol-label').textContent = `${vVol}%`;
+                document.getElementById('clip-audio-vol-label').textContent = `${cVol}%`;
+
+                if (this.activeProject.musicTrack) this.activeProject.musicTrack.volume = mVol / 100;
+                if (this.activeProject.voiceTrack) this.activeProject.voiceTrack.volume = vVol / 100;
+                this.activeProject.clipAudioVolume = cVol / 100;
+
+                if (this.previewState.musicAudioEl) this.previewState.musicAudioEl.volume = mVol / 100;
+                if (this.previewState.voiceAudioEl) this.previewState.voiceAudioEl.volume = vVol / 100;
+                Object.values(this.previewState.loadedAssets).forEach(asset => {
+                    if (asset instanceof HTMLVideoElement) {
+                        asset.muted = cVol === 0;
+                        asset.volume = cVol / 100;
+                    }
+                });
+
+                await this.db.saveProject(this.activeProject);
+            },
+
+            async removeAudioTrack(type) {
+                if (!this.activeProject) return;
+                if (type === 'music') this.activeProject.musicTrack = null;
+                if (type === 'voice') this.activeProject.voiceTrack = null;
+                await this.db.saveProject(this.activeProject);
+                this.renderAudioTracksUI();
+                this.showToast('Pista eliminada');
+            },
+
+            // --- SUBTÍTULOS DINÁMICOS ---
+            async toggleAutoCaptions() {
+                if (!this.activeProject) return;
+                this.activeProject.editSettings.captionsEnabled = document.getElementById('toggle-auto-captions').checked;
+                await this.db.saveProject(this.activeProject);
+                if (!this.previewState.isPlaying) this.renderCurrentFrame();
+            },
+
+            async updateAutoCaptionsText() {
+                if (!this.activeProject) return;
+                this.activeProject.editSettings.captionsText = document.getElementById('auto-captions-input').value;
+                this.activeProject.editSettings.captionColor = document.getElementById('caption-highlight-color').value;
+                this.activeProject.editSettings.captionPos = document.getElementById('caption-position').value;
+                await this.db.saveProject(this.activeProject);
+                if (!this.previewState.isPlaying) this.renderCurrentFrame();
+            },
+
+            importScriptToCaptions() {
+                const script = (this.activeProject?.notes || '').trim();
+                if (!script) {
+                    this.showToast('Escribe primero un guion en la pestaña 3.', 'error');
+                    return;
+                }
+                const clean = script.replace(/#\S+/g, '').replace(/\s+/g, ' ').trim();
+                document.getElementById('auto-captions-input').value = clean;
+                document.getElementById('toggle-auto-captions').checked = true;
+                this.toggleAutoCaptions();
+                this.updateAutoCaptionsText();
+                this.showToast('Subtítulos generados desde tu guion');
+            },
+
+            dictateCaptionsWithMic() {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SR) {
+                    this.showToast('Tu navegador no soporta dictado por voz directo. Escribe o importa tu guion.', 'error');
+                    return;
+                }
+                const recognition = new SR();
+                recognition.lang = 'es-ES';
+                recognition.interimResults = false;
+                document.getElementById('dictate-captions-label').textContent = 'Escuchando...';
+                recognition.onresult = (e) => {
+                    const transcript = e.results[0][0].transcript;
+                    const inp = document.getElementById('auto-captions-input');
+                    inp.value = (inp.value ? inp.value + ' ' : '') + transcript;
+                    document.getElementById('toggle-auto-captions').checked = true;
+                    this.toggleAutoCaptions();
+                    this.updateAutoCaptionsText();
+                    this.showToast('🗣️ Dictado añadido a subtítulos');
+                };
+                recognition.onend = () => {
+                    document.getElementById('dictate-captions-label').textContent = 'Dictar por Voz (IA)';
+                };
+                recognition.start();
+            },
+
+            clearAutoCaptions() {
+                document.getElementById('auto-captions-input').value = '';
+                this.updateAutoCaptionsText();
+            },
+
+            // --- TENDENCIAS, HOOKS, CHECKLIST Y NOTAS ---
+            searchTrendingIdeas(initialNiche) {
+                const input = document.getElementById('trend-niche-input');
+                const niche = (initialNiche || input.value || 'tu proyecto').trim();
+                if (initialNiche && !input.value) input.value = initialNiche;
+
+                const ideas = [
+                    {
+                        format: '⚡ Timelapse ASMR + Resultado Final',
+                        hook: `Mira cómo transformamos ${niche} en 15 segundos ✨`,
+                        script: `Gancho: Mira cómo transformamos ${niche} en 15 segundos ✨\n\nToma 1 (2s): El antes / materiales listos\nToma 2 (6s): Proceso en cámara rápida (2x)\nToma 3 (4s): Resultado final con buena luz\n\n¿Qué te pareció el resultado? 👇`,
+                        tags: `#${this.slugify(niche)} #antesydespues #proceso #viral #parati`
+                    },
+                    {
+                        format: '🚫 3 Errores que debes evitar',
+                        hook: `El error #1 que casi todos cometen en ${niche} 👀`,
+                        script: `Gancho: El error #1 que casi todos cometen en ${niche} 👀\n\n1. No preparar bien la base\n2. Apresurar los tiempos\n3. Solución profesional paso a paso\n\nGuarda este video para no olvidarlo 📌`,
+                        tags: `#${this.slugify(niche)} #tips #consejos #errores #aprendeentiktok`
+                    },
+                    {
+                        format: '💰 Tiempo y Costo Real (Transparencia)',
+                        hook: `¿Cuánto cuesta y cuánto tarda realmente ${niche}? 🤔`,
+                        script: `Gancho: ¿Cuánto cuesta y cuánto tarda realmente ${niche}? 🤔\n\nTe muestro el desglose real paso a paso y el resultado terminado.\n\nComenta "INFO" si quieres los detalles 👇`,
+                        tags: `#${this.slugify(niche)} #emprendimiento #detrasdecamaras #fyp`
+                    }
+                ];
+
+                const container = document.getElementById('trending-ideas-results');
+                container.innerHTML = ideas.map((idea, i) => `
+                    <div class="p-3 rounded-xl bg-dark-850 border border-zinc-800 hover:border-orange-500/40 transition space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-orange-300">${idea.format}</span>
+                            <button onclick="app.applyTrendingIdea(${i})" class="px-2.5 py-1 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 text-[11px] font-semibold transition">Usar en Proyecto</button>
+                        </div>
+                        <p class="text-xs text-zinc-200">"${this.escapeHTML(idea.hook)}"</p>
+                    </div>
+                `).join('');
+                this._lastTrendingIdeas = ideas;
+
+                const ext = document.getElementById('trending-external-links');
+                ext.classList.remove('hidden');
+                const enc = encodeURIComponent(niche);
+                document.getElementById('link-trend-tiktok').href = `https://www.tiktok.com/search?q=${enc}`;
+                document.getElementById('link-trend-youtube').href = `https://www.youtube.com/results?search_query=${enc}+shorts`;
+                document.getElementById('link-trend-google').href = `https://trends.google.com/trends/explore?q=${enc}`;
+            },
+
+            async applyTrendingIdea(idx) {
+                const idea = this._lastTrendingIdeas?.[idx];
+                if (!idea || !this.activeProject) return;
+                const fullScript = `${idea.script}\n\n${idea.tags}`;
+                document.getElementById('proj-notes-input').value = fullScript;
+                this.activeProject.notes = fullScript;
+                if (this.activeProject.media.length > 0) {
+                    this.activeProject.media[0].overlayText = idea.hook;
+                    if (this.previewState.currentIndex === 0) {
+                        document.getElementById('edit-overlay-text').value = idea.hook;
+                    }
+                }
+                await this.db.saveProject(this.activeProject);
+                this.renderMediaList();
+                if (!this.previewState.isPlaying) this.renderCurrentFrame();
+                this.showToast('🔥 Idea viral aplicada al guion y al Clip #1');
+            },
+
+            renderHooksList() {
+                const cat = document.getElementById('hook-category-select').value;
+                const hooks = HOOKS_BANK[cat] || HOOKS_BANK.transformacion;
+                document.getElementById('hooks-suggestions-list').innerHTML = hooks.map(h => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-dark-850 border border-zinc-800 text-xs">
+                        <span class="text-zinc-200">${this.escapeHTML(h)}</span>
+                        <button onclick="app.useHookText(${JSON.stringify(h).replace(/"/g, '&quot;')})" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-[11px] font-semibold shrink-0 transition">Usar</button>
+                    </div>
+                `).join('');
+            },
+
+            async useHookText(hookStr) {
+                if (!this.activeProject) return;
+                const notesEl = document.getElementById('proj-notes-input');
+                notesEl.value = hookStr + (notesEl.value ? '\n\n' + notesEl.value : '');
+                await this.updateProjectMeta();
+                if (this.activeProject.media.length > 0) {
+                    this.activeProject.media[0].overlayText = hookStr;
+                    if (this.previewState.currentIndex === 0) {
+                        document.getElementById('edit-overlay-text').value = hookStr;
+                    }
+                    await this.db.saveProject(this.activeProject);
+                    this.renderMediaList();
+                    if (!this.previewState.isPlaying) this.renderCurrentFrame();
+                }
+                this.showToast('⚡ Gancho añadido al guion y Clip #1');
+            },
+
+            async insertSmartHashtags() {
+                if (!this.activeProject) return;
+                const tagBase = this.slugify(this.activeProject.title).replace(/_/g, '');
+                const tags = `\n\n#${tagBase} #creadordecontenido #viral #parati #reels #tiktok`;
+                const notesEl = document.getElementById('proj-notes-input');
+                notesEl.value = notesEl.value.trim() + tags;
+                await this.updateProjectMeta();
+                this.showToast('# Hashtags añadidos');
+            },
+
+            copyScriptToClipboard() {
+                const el = document.getElementById('proj-notes-input');
+                el.select();
+                document.execCommand('copy');
+                this.showToast('📋 Guion copiado al portapapeles');
+            },
+
+            renderChecklistUI() {
+                if (!this.activeProject) return;
+                const list = this.activeProject.checklist || [];
+                const doneCount = list.filter(c => c.done).length;
+                document.getElementById('checklist-progress-badge').textContent = `${doneCount}/${list.length} listos`;
+
+                document.getElementById('checklist-container').innerHTML = list.map((item, i) => `
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-dark-850 border border-zinc-800 cursor-pointer hover:border-zinc-700 text-xs">
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="app.toggleChecklistItem(${i})" class="w-4 h-4 rounded accent-emerald-500">
+                        <span class="${item.done ? 'line-through text-zinc-500' : 'text-zinc-200'}">${this.escapeHTML(item.text)}</span>
+                    </label>
+                `).join('');
+            },
+
+            async toggleChecklistItem(idx) {
+                if (!this.activeProject?.checklist?.[idx]) return;
+                this.activeProject.checklist[idx].done = !this.activeProject.checklist[idx].done;
+                await this.db.saveProject(this.activeProject);
+                this.renderChecklistUI();
+            },
+
+            toggleSafeZones() {
+                this.showSafeZonesOverlay = !this.showSafeZonesOverlay;
+                const overlay = document.getElementById('safe-zone-overlay');
+                const btn = document.getElementById('btn-safe-zones');
+                if (this.showSafeZonesOverlay) {
+                    overlay.classList.remove('hidden');
+                    btn.classList.add('border-brand-cyan', 'text-brand-cyan');
+                } else {
+                    overlay.classList.add('hidden');
+                    btn.classList.remove('border-brand-cyan', 'text-brand-cyan');
+                }
+            },
+
+            // --- MOTOR DE ESTUDIO: VISTA PREVIA EN CANVAS CON TRANSICIONES Y AUDIO ---
+            async updateEditSettings() {
+                if (!this.activeProject) return;
+                const s = this.activeProject.editSettings;
+                s.textPos = document.getElementById('edit-text-pos').value;
+                s.textStyle = document.getElementById('edit-text-style').value;
+                s.transition = document.getElementById('edit-transition').value;
+                s.filter = document.getElementById('edit-filter').value;
+                s.aspectRatio = document.getElementById('edit-aspect-ratio').value;
+                s.watermarkText = document.getElementById('edit-watermark-text').value.trim();
+                s.watermarkPos = document.getElementById('edit-watermark-pos').value;
+
+                localStorage.setItem('cs_default_watermark', s.watermarkText);
+
+                await this.db.saveProject(this.activeProject);
+                this.applyAspectRatioUI();
+                if (!this.previewState.isPlaying) {
+                    this.renderCurrentFrame();
+                }
+            },
+
+            applyAspectRatioUI() {
+                const ratio = this.activeProject?.editSettings?.aspectRatio || '9:16';
+                const wrapper = document.getElementById('preview-aspect-wrapper');
+                const canvas = document.getElementById('studio-canvas');
+                if (ratio === '1:1') {
+                    wrapper.style.aspectRatio = '1 / 1';
+                    wrapper.style.maxWidth = '340px';
+                    canvas.width = 1080; canvas.height = 1080;
+                } else if (ratio === '16:9') {
+                    wrapper.style.aspectRatio = '16 / 9';
+                    wrapper.style.maxWidth = '100%';
+                    canvas.width = 1280; canvas.height = 720;
+                } else {
+                    wrapper.style.aspectRatio = '9 / 16';
+                    wrapper.style.maxWidth = '290px';
+                    canvas.width = 720; canvas.height = 1280;
+                }
+            },
+
+            cleanupPreviewUrls() {
+                this.previewState.loadedAssets = {};
+            },
+
+            async prepareStudioAssets() {
+                this.cleanupPreviewUrls();
+                if (!this.activeProject) return;
+                const emptyState = document.getElementById('preview-empty-state');
+                if (this.activeProject.media.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    this.renderProgressBars();
+                    return;
+                }
+                emptyState.classList.add('hidden');
+
+                for (const item of this.activeProject.media) {
+                    const url = URL.createObjectURL(item.blob);
+                    if (item.type === 'image') {
+                        const img = new Image();
+                        await new Promise(res => { img.onload = res; img.onerror = res; img.src = url; });
+                        this.previewState.loadedAssets[item.id] = img;
+                    } else {
+                        const vid = document.createElement('video');
+                        const cVol = this.activeProject.clipAudioVolume ?? 0;
+                        vid.muted = cVol === 0;
+                        vid.volume = cVol;
+                        vid.playsInline = true;
+                        vid.preload = 'auto';
+                        await new Promise(res => { vid.onloadeddata = res; vid.onerror = res; vid.src = url; });
+                        this.previewState.loadedAssets[item.id] = vid;
+                    }
+                }
+
+                this.renderProgressBars();
+            },
+
+            renderProgressBars() {
+                const container = document.getElementById('preview-progress-bars');
+                if (!this.activeProject || this.activeProject.media.length === 0) {
+                    container.innerHTML = '';
+                    return;
+                }
+                container.innerHTML = this.activeProject.media.map((_, i) => {
+                    let fill = '0%';
+                    if (i < this.previewState.currentIndex) fill = '100%';
+                    else if (i === this.previewState.currentIndex) {
+                        const dur = this.getEffectiveClipDuration(this.activeProject.media[i]);
+                        fill = `${Math.min(100, (this.previewState.clipElapsed / dur) * 100)}%`;
+                    }
+                    return `<div class="flex-1 h-1 bg-white/25 rounded-full overflow-hidden"><div class="h-full bg-white" style="width:${fill}"></div></div>`;
+                }).join('');
+            },
+
+            togglePreviewPlay() {
+                if (!this.activeProject || this.activeProject.media.length === 0) return;
+                if (this.previewState.isPlaying) {
+                    this.stopPreview();
+                } else {
+                    this.startPreview();
+                }
+            },
+
+            startPreview() {
+                if (!this.activeProject || this.activeProject.media.length === 0) return;
+                this.previewState.isPlaying = true;
+                this.previewState.lastFrameTime = performance.now();
+                document.getElementById('icon-play-pause').setAttribute('data-lucide', 'pause');
+                lucide.createIcons();
+
+                // Reproducir música y voz en off sincronizadas si existen
+                if (this.activeProject.musicTrack?.blob) {
+                    const m = this.activeProject.musicTrack;
+                    const mEl = new Audio(URL.createObjectURL(m.blob));
+                    mEl.currentTime = m.trimStart || 0;
+                    mEl.volume = m.volume ?? 0.4;
+                    mEl.ontimeupdate = () => {
+                        if (m.trimEnd && mEl.currentTime >= m.trimEnd) mEl.currentTime = m.trimStart || 0;
+                    };
+                    mEl.play().catch(() => {});
+                    this.previewState.musicAudioEl = mEl;
+                }
+                if (this.activeProject.voiceTrack?.blob) {
+                    const vEl = new Audio(URL.createObjectURL(this.activeProject.voiceTrack.blob));
+                    vEl.volume = this.activeProject.voiceTrack.volume ?? 1.0;
+                    vEl.play().catch(() => {});
+                    this.previewState.voiceAudioEl = vEl;
+                }
+
+                const curItem = this.activeProject.media[this.previewState.currentIndex];
+                const asset = this.previewState.loadedAssets[curItem.id];
+                if (curItem.type === 'video' && asset) {
+                    const cVol = this.activeProject.clipAudioVolume ?? 0;
+                    asset.muted = cVol === 0;
+                    asset.volume = cVol;
+                    const startOffset = curItem.trimStart || 0;
+                    asset.playbackRate = curItem.speed || 1;
+                    asset.currentTime = startOffset + (this.previewState.clipElapsed * (curItem.speed || 1));
+                    asset.play().catch(() => {});
+                }
+
+                const loop = (now) => {
+                    if (!this.previewState.isPlaying) return;
+                    const dt = (now - this.previewState.lastFrameTime) / 1000;
+                    this.previewState.lastFrameTime = now;
+                    this.advanceTimeline(dt);
+                    this.renderCurrentFrame();
+                    this.renderProgressBars();
+                    this.previewState.animFrameId = requestAnimationFrame(loop);
+                };
+                this.previewState.animFrameId = requestAnimationFrame(loop);
+            },
+
+            stopPreview() {
+                this.previewState.isPlaying = false;
+                if (this.previewState.animFrameId) cancelAnimationFrame(this.previewState.animFrameId);
+                if (this.previewState.musicAudioEl) { this.previewState.musicAudioEl.pause(); this.previewState.musicAudioEl = null; }
+                if (this.previewState.voiceAudioEl) { this.previewState.voiceAudioEl.pause(); this.previewState.voiceAudioEl = null; }
+                Object.values(this.previewState.loadedAssets).forEach(a => { if (a instanceof HTMLVideoElement) a.pause(); });
+                const icon = document.getElementById('icon-play-pause');
+                if (icon) {
+                    icon.setAttribute('data-lucide', 'play');
+                    lucide.createIcons();
+                }
+            },
+
+            advanceTimeline(dt) {
+                const media = this.activeProject.media;
+                if (!media.length) return;
+                const curItem = media[this.previewState.currentIndex];
+                const dur = this.getEffectiveClipDuration(curItem);
+                this.previewState.clipElapsed += dt;
+
+                if (this.previewState.clipElapsed >= dur) {
+                    const prevAsset = this.previewState.loadedAssets[curItem.id];
+                    if (prevAsset instanceof HTMLVideoElement) prevAsset.pause();
+
+                    this.previewState.clipElapsed = 0;
+                    this.previewState.currentIndex = (this.previewState.currentIndex + 1) % media.length;
+
+                    const nextItem = media[this.previewState.currentIndex];
+                    const nextAsset = this.previewState.loadedAssets[nextItem.id];
+                    if (nextItem.type === 'video' && nextAsset) {
+                        const cVol = this.activeProject.clipAudioVolume ?? 0;
+                        nextAsset.muted = cVol === 0;
+                        nextAsset.volume = cVol;
+                        nextAsset.playbackRate = nextItem.speed || 1;
+                        nextAsset.currentTime = nextItem.trimStart || 0;
+                        nextAsset.play().catch(() => {});
+                    }
+                    document.getElementById('active-clip-label').textContent = `#${this.previewState.currentIndex + 1}`;
+                    document.getElementById('edit-overlay-text').value = nextItem.overlayText || '';
+                }
+            },
+
+            // Renderizado de fotograma en Canvas (con filtros, transiciones y texto estilizado)
+            renderCurrentFrame() {
+                const canvas = document.getElementById('studio-canvas');
+                const ctx = canvas.getContext('2d');
+                const W = canvas.width;
+                const H = canvas.height;
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = '#09090b';
+                ctx.fillRect(0, 0, W, H);
+
+                if (!this.activeProject || this.activeProject.media.length === 0) return;
+
+                const idx = this.previewState.currentIndex;
+                const item = this.activeProject.media[idx];
+                const asset = this.previewState.loadedAssets[item.id];
+                const settings = this.activeProject.editSettings || {};
+
+                // Aplicar filtro visual
+                const filterMap = {
+                    none: 'none',
+                    vibrant: 'saturate(1.45) contrast(1.08)',
+                    vintage: 'sepia(0.35) contrast(1.05) brightness(1.02)',
+                    bw: 'grayscale(1) contrast(1.2)',
+                    contrast: 'contrast(1.35) saturate(1.15)'
+                };
+                ctx.save();
+                ctx.filter = filterMap[settings.filter] || 'none';
+
+                // Calcular progreso de transición inicial (primeros 0.35s)
+                const transProgress = Math.min(1, this.previewState.clipElapsed / 0.35);
+                const transition = settings.transition || 'cut';
+
+                if (transition === 'fade') {
+                    ctx.globalAlpha = transProgress;
+                } else if (transition === 'slide') {
+                    ctx.translate((1 - transProgress) * W * 0.25, 0);
+                } else if (transition === 'zoom') {
+                    const scale = 1.15 - 0.15 * transProgress;
+                    ctx.translate(W / 2, H / 2);
+                    ctx.scale(scale, scale);
+                    ctx.translate(-W / 2, -H / 2);
+                }
+
+                if (asset) {
+                    const aw = asset.videoWidth || asset.naturalWidth || W;
+                    const ah = asset.videoHeight || asset.naturalHeight || H;
+                    const scale = Math.max(W / aw, H / ah);
+                    const dw = aw * scale;
+                    const dh = ah * scale;
+                    ctx.drawImage(asset, (W - dw) / 2, (H - dh) / 2, dw, dh);
+                }
+                ctx.restore();
+
+                // Texto superpuesto del clip activo
+                const overlayText = (item.overlayText || '').trim();
+                if (overlayText) {
+                    ctx.save();
+                    const fontSize = Math.round(W * 0.052);
+                    ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    const maxWidth = W * 0.84;
+                    const words = overlayText.split(' ');
+                    const lines = [];
+                    let line = '';
+                    for (const w of words) {
+                        const test = line ? `${line} ${w}` : w;
+                        if (ctx.measureText(test).width > maxWidth && line) {
+                            lines.push(line);
+                            line = w;
+                        } else {
+                            line = test;
+                        }
+                    }
+                    if (line) lines.push(line);
+
+                    const lineHeight = fontSize * 1.28;
+                    const boxH = lines.length * lineHeight + fontSize * 0.8;
+                    const posY = settings.textPos === 'top' ? H * 0.16 : (settings.textPos === 'center' ? H * 0.5 : H * 0.78);
+                    const style = settings.textStyle || 'dark-pill';
+
+                    if (style === 'dark-pill' || style === 'white-pill') {
+                        const boxW = Math.min(W * 0.9, Math.max(...lines.map(l => ctx.measureText(l).width)) + fontSize * 1.2);
+                        ctx.fillStyle = style === 'dark-pill' ? 'rgba(9, 9, 11, 0.82)' : 'rgba(255, 255, 255, 0.94)';
+                        this.roundRect(ctx, (W - boxW) / 2, posY - boxH / 2, boxW, boxH, 22);
+                        ctx.fill();
+                        ctx.fillStyle = style === 'dark-pill' ? '#ffffff' : '#09090b';
+                        lines.forEach((l, li) => {
+                            const ly = posY - ((lines.length - 1) * lineHeight) / 2 + li * lineHeight;
+                            ctx.fillText(l, W / 2, ly);
+                        });
+                    } else {
+                        ctx.lineWidth = Math.max(5, fontSize * 0.16);
+                        ctx.strokeStyle = '#000000';
+                        ctx.fillStyle = '#ffffff';
+                        lines.forEach((l, li) => {
+                            const ly = posY - ((lines.length - 1) * lineHeight) / 2 + li * lineHeight;
+                            ctx.strokeText(l, W / 2, ly);
+                            ctx.fillText(l, W / 2, ly);
+                        });
+                    }
+                    ctx.restore();
+                }
+
+                // Subtítulos Automáticos Dinámicos (3 palabras con resaltado)
+                if (settings.captionsEnabled && (settings.captionsText || '').trim()) {
+                    const allWords = settings.captionsText.trim().split(/\s+/);
+                    let elapsedTotal = this.previewState.clipElapsed;
+                    for (let i = 0; i < idx; i++) elapsedTotal += this.getEffectiveClipDuration(this.activeProject.media[i]);
+                    const totalDur = Math.max(1, this.activeProject.media.reduce((a, m) => a + this.getEffectiveClipDuration(m), 0));
+                    const activeWordIdx = Math.min(allWords.length - 1, Math.floor((elapsedTotal / totalDur) * allWords.length));
+                    const chunkStart = Math.floor(activeWordIdx / 3) * 3;
+                    const chunkWords = allWords.slice(chunkStart, chunkStart + 3);
+                    const localActive = activeWordIdx - chunkStart;
+
+                    ctx.save();
+                    const capFontSize = Math.round(W * 0.058);
+                    ctx.font = `900 ${capFontSize}px Inter, sans-serif`;
+                    const spaceW = ctx.measureText(' ').width * 1.4;
+                    const wordWidths = chunkWords.map(w => ctx.measureText(w.toUpperCase()).width);
+                    const totalLineW = wordWidths.reduce((a, b) => a + b, 0) + spaceW * (chunkWords.length - 1);
+                    const capY = settings.captionPos === 'top' ? H * 0.25 : (settings.captionPos === 'center' ? H * 0.55 : H * 0.84);
+                    const highlightColor = settings.captionColor || '#facc15';
+
+                    let curX = (W - totalLineW) / 2;
+                    chunkWords.forEach((word, wIdx) => {
+                        const upper = word.toUpperCase();
+                        const isCurrent = wIdx === localActive;
+                        ctx.textAlign = 'left';
+                        ctx.lineWidth = Math.max(4, capFontSize * 0.14);
+                        ctx.strokeStyle = '#000000';
+                        ctx.strokeText(upper, curX, capY);
+                        ctx.fillStyle = isCurrent ? highlightColor : '#ffffff';
+                        ctx.fillText(upper, curX, capY);
+                        curX += wordWidths[wIdx] + spaceW;
+                    });
+                    ctx.restore();
+                }
+
+                // Dibujar Marca de Agua (@Usuario) discreta para proteger el contenido
+                const wmText = (settings.watermarkText || '').trim();
+                if (wmText) {
+                    ctx.save();
+                    const wmSize = Math.round(W * 0.032);
+                    ctx.font = `700 ${wmSize}px Inter, sans-serif`;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+                    ctx.shadowBlur = 6;
+                    const wmPos = settings.watermarkPos || 'top-right';
+                    if (wmPos === 'top-left') {
+                        ctx.textAlign = 'left';
+                        ctx.fillText(wmText, W * 0.05, H * 0.065);
+                    } else if (wmPos === 'bottom-left') {
+                        ctx.textAlign = 'left';
+                        ctx.fillText(wmText, W * 0.05, H * 0.94);
+                    } else {
+                        ctx.textAlign = 'right';
+                        ctx.fillText(wmText, W * 0.95, H * 0.065);
+                    }
+                    ctx.restore();
+                }
+            },
+
+            roundRect(ctx, x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+            },
+
+            // --- EXPORTAR 1 VIDEO FINAL RENDERIZADO ---
+            async renderSingleVideo() {
+                if (!this.activeProject || this.activeProject.media.length === 0) {
+                    this.showToast('Añade al menos 1 foto o video antes de exportar.', 'error');
+                    return;
+                }
+
+                this.stopPreview();
+                await this.prepareStudioAssets();
+                this.applyAspectRatioUI();
+
+                const modal = document.getElementById('modal-exporting');
+                const bar = document.getElementById('export-progress-bar');
+                const txt = document.getElementById('export-progress-text');
+                modal.classList.remove('hidden');
+                bar.style.width = '0%';
+                txt.textContent = '0%';
+
+                const canvas = document.getElementById('studio-canvas');
+                const canvasStream = canvas.captureStream(30);
+                const combinedTracks = [...canvasStream.getVideoTracks()];
+
+                let audioCtx = null;
+                let musicEl = null;
+                let voiceEl = null;
+
+                const hasMusic = Boolean(this.activeProject.musicTrack?.blob);
+                const hasVoice = Boolean(this.activeProject.voiceTrack?.blob);
+                const clipVol = this.activeProject.clipAudioVolume ?? 0;
+                const hasClipAudio = clipVol > 0 && this.activeProject.media.some(m => m.type === 'video');
+
+                if (hasMusic || hasVoice || hasClipAudio) {
+                    try {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const dest = audioCtx.createMediaStreamDestination();
+
+                        if (hasMusic) {
+                            const m = this.activeProject.musicTrack;
+                            musicEl = new Audio(URL.createObjectURL(m.blob));
+                            musicEl.currentTime = m.trimStart || 0;
+                            musicEl.ontimeupdate = () => {
+                                if (m.trimEnd && musicEl.currentTime >= m.trimEnd) {
+                                    musicEl.currentTime = m.trimStart || 0;
+                                }
+                            };
+                            const mSrc = audioCtx.createMediaElementSource(musicEl);
+                            const mGain = audioCtx.createGain();
+                            mGain.gain.value = m.volume ?? 0.4;
+                            mSrc.connect(mGain).connect(dest);
+                        }
+
+                        if (hasVoice) {
+                            voiceEl = new Audio(URL.createObjectURL(this.activeProject.voiceTrack.blob));
+                            const vSrc = audioCtx.createMediaElementSource(voiceEl);
+                            const vGain = audioCtx.createGain();
+                            vGain.gain.value = this.activeProject.voiceTrack.volume ?? 1.0;
+                            vSrc.connect(vGain).connect(dest);
+                        }
+
+                        if (hasClipAudio) {
+                            this.activeProject.media.forEach(item => {
+                                if (item.type === 'video') {
+                                    const vidAsset = this.previewState.loadedAssets[item.id];
+                                    if (vidAsset instanceof HTMLVideoElement) {
+                                        vidAsset.muted = false;
+                                        vidAsset.volume = 1;
+                                        if (!vidAsset._audioNode) {
+                                            vidAsset._audioNode = audioCtx.createMediaElementSource(vidAsset);
+                                        }
+                                        const cGain = audioCtx.createGain();
+                                        cGain.gain.value = clipVol;
+                                        vidAsset._audioNode.connect(cGain).connect(dest);
+                                    }
+                                }
+                            });
+                        }
+
+                        dest.stream.getAudioTracks().forEach(t => combinedTracks.push(t));
+                    } catch (audioErr) {
+                        console.warn('No se pudo mezclar audio en exportación:', audioErr);
+                    }
+                }
+
+                const finalStream = new MediaStream(combinedTracks);
+                const mime = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
+                const ext = mime === 'video/mp4' ? 'mp4' : 'webm';
+                const recorder = new MediaRecorder(finalStream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+                const chunks = [];
+
+                recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+                recorder.onstop = () => {
+                    if (musicEl) musicEl.pause();
+                    if (voiceEl) voiceEl.pause();
+                    if (audioCtx) audioCtx.close().catch(() => {});
+                    Object.values(this.previewState.loadedAssets).forEach(a => { if (a instanceof HTMLVideoElement) a.pause(); });
+
+                    const outBlob = new Blob(chunks, { type: mime });
+                    this.triggerDownload(outBlob, `${this.slugify(this.activeProject.title)}_final.${ext}`);
+                    modal.classList.add('hidden');
+                    this.previewState.currentIndex = 0;
+                    this.previewState.clipElapsed = 0;
+                    this.renderCurrentFrame();
+                    this.showToast('🎉 ¡Video final descargado y listo para redes!');
+                };
+
+                recorder.start();
+                if (musicEl) musicEl.play().catch(() => {});
+                if (voiceEl) voiceEl.play().catch(() => {});
+
+                const totalDuration = this.activeProject.media.reduce((acc, m) => acc + this.getEffectiveClipDuration(m), 0);
+                let elapsedGlobal = 0;
+                this.previewState.currentIndex = 0;
+                this.previewState.clipElapsed = 0;
+
+                const firstItem = this.activeProject.media[0];
+                const firstAsset = this.previewState.loadedAssets[firstItem.id];
+                if (firstItem.type === 'video' && firstAsset) {
+                    firstAsset.playbackRate = firstItem.speed || 1;
+                    firstAsset.currentTime = firstItem.trimStart || 0;
+                    firstAsset.play().catch(() => {});
+                }
+
+                let lastTime = performance.now();
+                const step = (now) => {
+                    const dt = (now - lastTime) / 1000;
+                    lastTime = now;
+                    elapsedGlobal += dt;
+
+                    const pct = Math.min(100, Math.round((elapsedGlobal / totalDuration) * 100));
+                    bar.style.width = `${pct}%`;
+                    txt.textContent = `${pct}%`;
+
+                    if (elapsedGlobal >= totalDuration) {
+                        recorder.stop();
+                        return;
+                    }
+
+                    const curItem = this.activeProject.media[this.previewState.currentIndex];
+                    const dur = this.getEffectiveClipDuration(curItem);
+                    this.previewState.clipElapsed += dt;
+
+                    if (this.previewState.clipElapsed >= dur && this.previewState.currentIndex < this.activeProject.media.length - 1) {
+                        const prevA = this.previewState.loadedAssets[curItem.id];
+                        if (prevA instanceof HTMLVideoElement) prevA.pause();
+                        this.previewState.clipElapsed = 0;
+                        this.previewState.currentIndex++;
+                        const nextI = this.activeProject.media[this.previewState.currentIndex];
+                        const nextA = this.previewState.loadedAssets[nextI.id];
+                        if (nextI.type === 'video' && nextA) {
+                            nextA.playbackRate = nextI.speed || 1;
+                            nextA.currentTime = nextI.trimStart || 0;
+                            nextA.play().catch(() => {});
+                        }
+                    }
+
+                    this.renderCurrentFrame();
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+            },
+
+            // --- RESPALDO E IMPORTACIÓN EN .ZIP ---
+            async exportProjectZip() {
+                if (!this.activeProject) return;
+                this.showToast('Empaquetando carpeta en .ZIP...');
+                const zip = new JSZip();
+                const folderName = this.slugify(this.activeProject.title);
+                const folder = zip.folder(folderName);
+
+                const meta = {
+                    title: this.activeProject.title,
+                    platform: this.activeProject.platform,
+                    status: this.activeProject.status,
+                    notes: this.activeProject.notes,
+                    scheduledAt: this.activeProject.scheduledAt,
+                    editSettings: this.activeProject.editSettings,
+                    checklist: this.activeProject.checklist,
+                    mediaManifest: this.activeProject.media.map((m, i) => ({
+                        file: `${String(i + 1).padStart(2, '0')}_${m.name}`,
+                        type: m.type,
+                        mimeType: m.mimeType,
+                        duration: m.duration,
+                        speed: m.speed,
+                        trimStart: m.trimStart,
+                        trimEnd: m.trimEnd,
+                        overlayText: m.overlayText
+                    }))
+                };
+
+                folder.file('project.json', JSON.stringify(meta, null, 2));
+                folder.file('guion_y_estrategia.txt', `${this.activeProject.title}\nPlataforma: ${this.activeProject.platform}\n\nGUION:\n${this.activeProject.notes || ''}`);
+
+                this.activeProject.media.forEach((m, i) => {
+                    folder.file(`${String(i + 1).padStart(2, '0')}_${m.name}`, m.blob);
+                });
+
+                if (this.activeProject.thumbnailBlob) {
+                    folder.file('portada_oficial.jpg', this.activeProject.thumbnailBlob);
+                }
+                if (this.activeProject.musicTrack?.blob) {
+                    folder.file(`audio_${this.activeProject.musicTrack.name}`, this.activeProject.musicTrack.blob);
+                }
+                if (this.activeProject.voiceTrack?.blob) {
+                    folder.file('voz_en_off.webm', this.activeProject.voiceTrack.blob);
+                }
+
+                const content = await zip.generateAsync({ type: 'blob' });
+                this.triggerDownload(content, `${folderName}.zip`);
+                this.showToast('📦 Respaldo .ZIP descargado');
+            },
+
+            async importProjectZip(event) {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                try {
+                    const zip = await JSZip.loadAsync(file);
+                    const jsonFile = Object.values(zip.files).find(f => f.name.endsWith('project.json'));
+                    if (!jsonFile) {
+                        this.showToast('El archivo .ZIP no contiene un project.json válido.', 'error');
+                        return;
+                    }
+                    const meta = JSON.parse(await jsonFile.async('string'));
+                    const prefix = jsonFile.name.replace('project.json', '');
+                    const media = [];
+
+                    for (const item of (meta.mediaManifest || [])) {
+                        const entry = zip.file(prefix + item.file);
+                        if (entry) {
+                            const blob = await entry.async('blob');
+                            media.push({
+                                id: 'clip-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                                name: item.file.replace(/^\d+_/, ''),
+                                type: item.type,
+                                mimeType: item.mimeType || blob.type,
+                                blob,
+                                duration: item.duration || 3,
+                                speed: item.speed || 1,
+                                trimStart: item.trimStart || 0,
+                                trimEnd: item.trimEnd || item.duration || 3,
+                                overlayText: item.overlayText || ''
+                            });
+                        }
+                    }
+
+                    let thumbnailBlob = null;
+                    const thumbEntry = zip.file(prefix + 'portada_oficial.jpg');
+                    if (thumbEntry) thumbnailBlob = await thumbEntry.async('blob');
+
+                    const restored = {
+                        id: 'proj-' + Date.now(),
+                        title: meta.title || 'Proyecto Importado',
+                        platform: meta.platform || 'TikTok',
+                        status: meta.status || 'Editando',
+                        notes: meta.notes || '',
+                        scheduledAt: meta.scheduledAt || '',
+                        thumbnailBlob,
+                        musicTrack: null,
+                        voiceTrack: null,
+                        checklist: meta.checklist || JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+                        editSettings: meta.editSettings || { overlayText: '', textPos: 'bottom', textStyle: 'dark-pill', transition: 'fade', aspectRatio: '9:16', filter: 'none' },
+                        media,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now()
+                    };
+
+                    await this.db.saveProject(restored);
+                    this.projects = await this.db.getAllProjects();
+                    this.renderDashboard();
+                    this.updateStorageStats();
+                    this.showToast('📂 Carpeta importada con éxito');
+                } catch (err) {
+                    console.error(err);
+                    this.showToast('Error al importar el archivo .ZIP', 'error');
+                }
+                event.target.value = '';
+            },
+
+            // --- UTILIDADES ---
+            async updateStorageStats() {
+                let total = 0;
+                this.projects.forEach(p => {
+                    p.media?.forEach(m => total += (m.blob?.size || 0));
+                    if (p.thumbnailBlob) total += p.thumbnailBlob.size;
+                    if (p.musicTrack?.blob) total += p.musicTrack.blob.size;
+                    if (p.voiceTrack?.blob) total += p.voiceTrack.blob.size;
+                });
+                const el = document.getElementById('storage-usage');
+                if (el) el.textContent = `${(total / (1024 * 1024)).toFixed(1)} MB`;
+            },
+
+            triggerDownload(blob, filename) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 2000);
+            },
+
+            slugify(str) {
+                return (str || 'proyecto').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+            },
+
+            escapeHTML(str) {
+                return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            },
+
+            showToast(msg, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const border = type === 'error' ? 'border-red-500/50 bg-red-950/90 text-red-200' : 'border-zinc-700 bg-dark-900/95 text-zinc-100';
+                toast.className = `pointer-events-auto px-4 py-3 rounded-xl border ${border} shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300`;
+                toast.textContent = msg;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3200);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
